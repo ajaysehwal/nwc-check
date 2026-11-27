@@ -101,7 +101,7 @@ Paths can be relative to the file or start with `~/`. Unknown keys are rejected,
 
 ## Payment checks
 
-Payment checks need a second node you control, the counterparty. It pays an invoice from `make_invoice` and creates an invoice for the wallet to pay with `pay_invoice`. Only LND is supported for now.
+Payment checks need a second node you control, the counterparty. It pays an invoice from `make_invoice` and creates an invoice for the wallet to pay with `pay_invoice`. It can be an LND node, or a Lightning address.
 
 ```sh
 nwc-check run --allow-spend \
@@ -109,6 +109,16 @@ nwc-check run --allow-spend \
   --lnd-macaroon ~/.lnd/data/chain/bitcoin/regtest/admin.macaroon \
   --lnd-cert ~/.lnd/tls.cert
 ```
+
+### Paying a Lightning address
+
+Without a second node, give an address you own and the wallet pays it:
+
+```sh
+nwc-check run --allow-spend --counterparty-address name@example.com
+```
+
+Invoices come from LNURL-pay, and payments are confirmed with the LUD-21 `verify` URL when the service has one. An address can't pay the wallet, so the receive checks are skipped; see [checks.md](checks.md#lightning-address-counterparty). On mainnet this also needs `--allow-mainnet`, and the sats go to whoever owns the address. In the settings file it's `[lightning_address] address`.
 
 The counterparty needs a route to the wallet, for example a channel on regtest or signet.
 
@@ -122,6 +132,7 @@ Spending is guarded:
 
 | Option | Description |
 |---|---|
+| `--counterparty-address <NAME@DOMAIN>` | Pay a Lightning address instead of using an LND node |
 | `--lnd-url <URL>` | LND REST URL |
 | `--lnd-macaroon <PATH>` | Macaroon with info:read, invoices:write and offchain:write, e.g. `admin.macaroon` |
 | `--lnd-cert <PATH>` | TLS certificate, for nodes with a self-signed cert |

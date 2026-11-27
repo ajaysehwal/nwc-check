@@ -33,6 +33,7 @@ The JSON report records evidence for each check: every request it sent, as `meth
 - Checks for methods or encryption schemes the wallet doesn't advertise are skipped.
 - Checks that move funds are skipped without a counterparty and `--allow-spend`, and on mainnet without `--allow-mainnet`: everything under Payments, Ledger and Budget, plus CORE-04 and SAFE-03 to SAFE-06.
 - Payment checks are skipped, not failed, when the wallet refuses with `QUOTA_EXCEEDED`, since that means the connection's budget ran out.
+- With a Lightning address as the counterparty, some checks can't run. See [below](#lightning-address-counterparty).
 - A reply without an `e` tag can't be matched to its request. It's reported as such, and RESP-04 warns, rather than looking like no reply.
 
 ## Discovery
@@ -160,3 +161,13 @@ A leaked connection string or a buggy app can flood a wallet with requests. NIP-
 - Passes if any request in the burst got `RATE_LIMITED` and the wallet answers again afterwards.
 - Warns if every request was answered, if requests were dropped without `RATE_LIMITED`, or if the wallet stopped answering.
 - Skipped if the relays turned some of the burst away, since the wallet never saw it. Many relays limit events per connection, so this is common on public relays.
+
+## Lightning address counterparty
+
+A Lightning address can be paid but can't pay, and its LUD-21 `verify` URL says whether an invoice was paid, not how much arrived. So with `--counterparty-address`:
+
+- PAY-01 and CORE-04 are skipped: they need the counterparty to pay the wallet.
+- CORE-08 is skipped: it needs an invoice without an amount, which LNURL-pay never gives.
+- SAFE-04 is skipped: it would pass on an overpayment it can't see.
+- SAFE-08 only tries `pay_invoice` and `multi_pay_invoice`, since a keysend to the service can't be looked up.
+- If the service has no `verify` URL, PAY-02 and the other checks that look for a payment are skipped. PAY-03 still checks the wallet's preimage against the invoice.

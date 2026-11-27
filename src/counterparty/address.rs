@@ -47,8 +47,11 @@ impl LightningAddress {
 		if ["localhost", "127.0.0.1", "[::1]"].contains(&host) || host.ends_with(".onion") {
 			url.set_scheme("http").map_err(|_| invalid())?;
 		}
+		// The service chooses the callback and verify URLs, so a public one can't send
+		// nwc-check to plain HTTP, by link or by redirect.
+		let https_only = url.scheme() == "https";
 		Ok(Self {
-			http: Client::builder().timeout(timeout).build()?,
+			http: Client::builder().timeout(timeout).https_only(https_only).build()?,
 			domain: domain.to_owned(),
 			address: address.clone(),
 			url,
@@ -60,7 +63,8 @@ impl LightningAddress {
 		&self.address
 	}
 
-	/// The service every request goes to.
+	/// Where the address is looked up. The service picks where invoices and payment status
+	/// come from.
 	pub fn domain(&self) -> &str {
 		&self.domain
 	}
@@ -232,5 +236,13 @@ mod tests {
 		for address in ["alice", "@example.com", "alice@", "a/b@example.com", "a@b/c", "a@b@c"] {
 			assert!(url(address).is_err(), "{address}");
 		}
+	}
+
+	#[tokio::test]
+	async fn a_public_address_is_never_fetched_over_plain_http() {
+		let node = LightningAddress::new("alice@example.com", Duration::from_secs(1)).unwrap();
+		let url = Url::parse("http://127.0.0.1:9/verify").unwrap();
+		let error = node.get::<Value>(url).await.unwrap_err();
+		assert!(format!("{error:?}").contains("scheme is not allowed"), "{error:?}");
 	}
 }

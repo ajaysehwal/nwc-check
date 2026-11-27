@@ -14,11 +14,12 @@ use clap::Parser;
 use nostr::nips::nip47::NostrWalletConnectUri;
 use nwc_check::check::{Outcome, Summary};
 use nwc_check::checks::{self, Context, Payments, Selection};
+use nwc_check::counterparty::LightningAddress;
 use nwc_check::report::Report;
 use nwc_check::wallet::{Wallet, WalletError};
 
 use crate::cli::{Cli, Command, Format, InitArgs, RunArgs};
-use crate::config::{Config, LndSettings, Settings};
+use crate::config::{Config, CounterpartySettings, Settings};
 use crate::ui::Ui;
 
 #[tokio::main]
@@ -100,10 +101,18 @@ async fn run(args: RunArgs) -> Result<ExitCode> {
 	if settings.with_flood {
 		ctx = ctx.with_flood();
 	}
-	if let Some(lnd) = &settings.lnd {
+	if let Some(chosen) = &settings.counterparty {
+		let name = match chosen {
+			CounterpartySettings::Lnd(_) => "LND".to_owned(),
+			CounterpartySettings::Address(address) => {
+				// Says where requests go before any are sent.
+				let node = LightningAddress::new(address, std::time::Duration::from_secs(1))?;
+				format!("{} (at {})", node.address(), node.domain())
+			}
+		};
 		ctx = if settings.allow_spend {
-			ui.busy("Connecting to the counterparty node");
-			let payments = counterparty(lnd, &settings).await?;
+			ui.busy("Connecting to the counterparty");
+			let payments = counterparty(chosen, &settings).await?;
 			ctx.with_payments(payments.with_mainnet(args.counterparty.allow_mainnet))
 		} else {
 			ctx.block_payments("spending is off (see --allow-spend)")
@@ -112,7 +121,7 @@ async fn run(args: RunArgs) -> Result<ExitCode> {
 			Ok(payments) => ui.step(
 				true,
 				format!(
-					"Counterparty LND on {}, up to {} sats",
+					"Counterparty {name} on {}, up to {} sats",
 					payments.network, settings.max_sats
 				),
 			),
@@ -202,15 +211,16 @@ async fn run(args: RunArgs) -> Result<ExitCode> {
 	Ok(exit_code(&summary, settings.strict))
 }
 
-async fn counterparty(lnd: &LndSettings, settings: &Settings) -> Result<Payments> {
-	let payments = Payments::from_lnd(
-		&lnd.url,
-		&lnd.macaroon,
-		lnd.cert.as_deref(),
-		settings.amount_sats,
-		settings.max_sats,
-	)
-	.await?;
+async fn counterparty(chosen: &CounterpartySettings, settings: &Settings) -> Result<Payments> {
+	let (amount, max) = (settings.amount_sats, settings.max_sats);
+	let payments = match chosen {
+		CounterpartySettings::Lnd(lnd) => {
+			Payments::from_lnd(&lnd.url, &lnd.macaroon, lnd.cert.as_deref(), amount, max).await?
+		}
+		CounterpartySettings::Address(address) => {
+			Payments::from_address(address, amount, max).await?
+		}
+	};
 	Ok(payments.with_wallet_budget(settings.budget_sats.map(|sats| sats * 1000)))
 }
 
