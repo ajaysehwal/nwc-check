@@ -120,6 +120,20 @@ nwc-check run --allow-spend --counterparty-address name@example.com
 
 Invoices come from LNURL-pay, and payments are confirmed with the LUD-21 `verify` URL when the service has one. An address can't pay the wallet, so the receive checks are skipped; see [checks.md](checks.md#lightning-address-counterparty). On mainnet this also needs `--allow-mainnet`, and the sats go to whoever owns the address. In the settings file it's `[lightning_address] address`.
 
+To try it on regtest, serve a Lightning address backed by one of your LND nodes. Invoices come from that node, so the wallet under test needs a route to it:
+
+```sh
+cargo run --example lnurl_server -- \
+  --lnd-url https://127.0.0.1:8085 \
+  --lnd-macaroon ~/.polar/networks/1/volumes/lnd/erin/data/chain/bitcoin/regtest/admin.macaroon \
+  --lnd-cert ~/.polar/networks/1/volumes/lnd/erin/tls.cert
+# prints bob@127.0.0.1:3000
+
+nwc-check run --allow-spend --counterparty-address bob@127.0.0.1:3000 "nostr+walletconnect://..."
+```
+
+Add `--no-verify` to serve the address without LUD-21 `verify` URLs, like services that don't support it.
+
 The counterparty needs a route to the wallet, for example a channel on regtest or signet.
 
 Spending is guarded:
