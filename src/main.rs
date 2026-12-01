@@ -1,6 +1,7 @@
 mod cli;
 mod config;
 mod polar;
+mod request;
 mod ui;
 
 use std::io::IsTerminal;
@@ -30,6 +31,10 @@ async fn main() -> ExitCode {
 		}
 		Command::Init(args) => init(args),
 		Command::Run(args) => run(*args).await,
+		Command::Request(args) => request::send(*args).await.map(|answer| match answer {
+			request::Answer::Result => ExitCode::SUCCESS,
+			request::Answer::Error => ExitCode::FAILURE,
+		}),
 	};
 	result.unwrap_or_else(|error| {
 		eprintln!("{} {error:#}", console::style("error:").red().bold());

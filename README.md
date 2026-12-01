@@ -51,6 +51,34 @@ The run shows its usual progress and results, writes `nwc-check-report.html` (or
 
 For CI, `--format junit` writes JUnit XML, to stdout or to the file given with `--output`, with one test suite per section and one test case per check. Failures carry the reason, the spec link and the requests. Skips are marked as skipped. Warnings fail only with `--strict`, matching the exit code.
 
+### Send one request
+
+`nwc-check request` sends a single NIP-47 request and prints the request and reply events, the encryption both ways, the time it took and the decrypted reply. It's the quickest way to look at one method by hand, or to confirm a bug before reporting it.
+
+```sh
+export NWC_URI="nostr+walletconnect://..."
+nwc-check request get_info
+nwc-check request make_invoice --params '{"amount":21000,"description":"test"}'
+nwc-check request get_info --encryption nip04
+nwc-check request get_info --encryption nwc_check_unsupported   # as ENC-03 does
+nwc-check request get_info --expired                            # as SAFE-01 does
+nwc-check request get_info --unknown-client                     # as ERR-02 does
+nwc-check request lookup_invoice --params '{"payment_hash":"..."}' --json | jq .result
+```
+
+| Option | Description |
+|---|---|
+| `--params <JSON>`, `-p` | Request params |
+| `--encryption <SCHEME>` | `nip44_v2`, `nip04`, `none`, or any other value to test an unsupported scheme. Defaults to `nip44_v2` when the wallet advertises it |
+| `--expired` | Add an `expiration` tag that passed a minute ago |
+| `--stale` | Sign the request as if it was made an hour ago |
+| `--unknown-client` | Sign with a new key the wallet doesn't know |
+| `--allow-spend` | Allow `pay_invoice`, `pay_keysend` and the `multi_pay` methods |
+| `--max-sats <SATS>` | Most the request may pay (default 100) |
+| `--json` | Print only the reply's JSON |
+
+Spending methods follow the same rules as `run`: they need `--allow-spend`, they're refused unless the wallet reports a network other than mainnet, and they can't pay more than `--max-sats`. The amount is read from the invoice or the params before anything is sent. The exit code is 0 for a result, 1 for an error reply, and 2 when there's no reply or the input is invalid.
+
 ### Settings file
 
 Instead of passing options every time, keep them in `nwc-check.toml`:
