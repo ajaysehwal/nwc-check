@@ -5,7 +5,7 @@ use lightning_invoice::{Bolt11Invoice, Bolt11InvoiceDescriptionRef};
 use nostr_sdk::prelude::Keys;
 use serde_json::{Value, json};
 
-use super::{Context, describe, state, tracked};
+use super::{Context, NOT_SELECTED, describe, state, tracked, when_selected};
 use crate::check::{Check, Level, Outcome, Severity, Spec};
 use crate::counterparty::{sha256, to_hex};
 use crate::evidence::track;
@@ -74,22 +74,30 @@ pub async fn run(ctx: &Context) -> Vec<Outcome> {
 	}
 
 	let hash = sha256(b"nwc-check description");
+	let invoice = |checks: &[&Check], params: Value| {
+		let wanted = ctx.wants(checks);
+		async move {
+			if wanted { make_invoice(ctx, params).await } else { Err(NOT_SELECTED.to_owned()) }
+		}
+	};
 	let ((created, created_evidence), (hashed, hashed_evidence), settle, unknown) = tokio::join!(
-		track(make_invoice(
-			ctx,
+		track(invoice(
+			&[&CREATE, &LOOKUP],
 			json!({ "amount": AMOUNT_MSAT, "description": DESCRIPTION, "expiry": EXPIRY_SECS })
 		)),
-		track(make_invoice(
-			ctx,
+		track(invoice(
+			&[&DESCRIPTION_HASH],
 			json!({ "amount": AMOUNT_MSAT, "description_hash": to_hex(&hash) })
 		)),
-		tracked(settle(ctx)),
-		tracked(unknown(ctx)),
+		when_selected(ctx, &SETTLE, tracked(settle(ctx))),
+		when_selected(ctx, &UNKNOWN, tracked(unknown(ctx))),
 	);
 	vec![
 		create(&created).with(&created_evidence),
 		description_hash(&hashed, &hash).with(&hashed_evidence),
-		tracked(lookup(ctx, &created)).await.citing(&created_evidence.exchanges),
+		when_selected(ctx, &LOOKUP, tracked(lookup(ctx, &created)))
+			.await
+			.citing(&created_evidence.exchanges),
 		settle,
 		unknown,
 	]

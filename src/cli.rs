@@ -50,6 +50,10 @@ pub struct RunArgs {
 	#[arg(long, value_delimiter = ',', value_name = "IDS")]
 	pub only: Vec<String>,
 
+	/// Leave out checks whose ID starts with one of these prefixes, e.g. SAFE-02,SAFE-08
+	#[arg(long, value_delimiter = ',', value_name = "IDS")]
+	pub skip: Vec<String>,
+
 	/// Output format
 	#[arg(long, value_enum, default_value_t = Format::Text)]
 	pub format: Format,

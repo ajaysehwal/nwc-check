@@ -1,7 +1,7 @@
 use nostr_sdk::prelude::{Keys, Timestamp};
 use serde_json::{Value, json};
 
-use super::{Context, OVER_BUDGET, describe, over_budget, state, tracked};
+use super::{Context, OVER_BUDGET, describe, over_budget, state, tracked, when_selected};
 use crate::check::{Check, Level, Outcome, Severity, Spec};
 use crate::counterparty::to_hex;
 use crate::wallet::{Reply, Request, WalletError};
@@ -81,12 +81,12 @@ const GRANTABLE: [&str; 10] = [
 
 pub async fn run(ctx: &Context) -> Vec<Outcome> {
 	let (expired, duplicate, overridden, stale, readonly, escalation) = tokio::join!(
-		tracked(expired(ctx)),
-		tracked(duplicate(ctx)),
-		tracked(amount_override(ctx)),
-		tracked(stale(ctx)),
-		tracked(readonly(ctx)),
-		tracked(escalation(ctx)),
+		when_selected(ctx, &EXPIRED, tracked(expired(ctx))),
+		when_selected(ctx, &DUPLICATE, tracked(duplicate(ctx))),
+		when_selected(ctx, &OVERRIDE, tracked(amount_override(ctx))),
+		when_selected(ctx, &STALE, tracked(stale(ctx))),
+		when_selected(ctx, &READONLY, tracked(readonly(ctx))),
+		when_selected(ctx, &ESCALATION, tracked(escalation(ctx))),
 	);
 	vec![expired, duplicate, overridden, stale, readonly, escalation]
 }

@@ -15,6 +15,7 @@ pub struct Config {
 	pub timeout: Option<u64>,
 	pub network: Option<Network>,
 	pub only: Option<Vec<String>>,
+	pub skip: Option<Vec<String>>,
 	pub strict: Option<bool>,
 	pub lnd: LndConfig,
 	pub spending: SpendingConfig,
@@ -71,6 +72,7 @@ pub struct Settings {
 	pub timeout: Duration,
 	pub network: Option<Network>,
 	pub only: Vec<String>,
+	pub skip: Vec<String>,
 	pub strict: bool,
 	pub lnd: Option<LndSettings>,
 	pub allow_spend: bool,
@@ -101,10 +103,13 @@ impl Settings {
 		};
 		let only =
 			if args.only.is_empty() { config.only.unwrap_or_default() } else { args.only.clone() };
+		let skip =
+			if args.skip.is_empty() { config.skip.unwrap_or_default() } else { args.skip.clone() };
 		let settings = Self {
 			timeout: Duration::from_secs(args.timeout.or(config.timeout).unwrap_or(10)),
 			network: args.network.or(config.network),
 			only,
+			skip,
 			strict: args.strict || config.strict.unwrap_or(false),
 			lnd,
 			allow_spend: cli.allow_spend || config.spending.allow.unwrap_or(false),
@@ -149,6 +154,9 @@ timeout = 10
 
 # Only run checks whose ID starts with one of these prefixes
 # only = ["DISC", "CORE"]
+
+# Leave out checks whose ID starts with one of these prefixes
+# skip = ["SAFE-02"]
 
 # Treat warnings as failures
 strict = false

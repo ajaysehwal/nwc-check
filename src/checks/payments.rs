@@ -1,6 +1,8 @@
 use serde_json::{Value, json};
 
-use super::{Context, OVER_BUDGET, Payments, describe, over_budget, tracked};
+use super::{
+	Context, NOT_SELECTED, OVER_BUDGET, Payments, describe, over_budget, tracked, when_selected,
+};
 use crate::check::{Check, Level, Outcome, Severity, Spec};
 use crate::counterparty::{PayError, from_hex, sha256};
 use crate::wallet::{Reply, Request, WalletError};
@@ -55,9 +57,13 @@ pub async fn run(ctx: &Context) -> Vec<Outcome> {
 		Ok(payments) => payments,
 		Err(reason) => return CHECKS.iter().map(|check| check.skip(reason)).collect(),
 	};
-	let mut outcomes = vec![tracked(receive(ctx, payments)).await];
-	outcomes.extend(tracked(send(ctx, payments)).await);
-	outcomes.push(tracked(amountless(ctx, payments)).await);
+	let mut outcomes = vec![when_selected(ctx, &RECEIVE, tracked(receive(ctx, payments))).await];
+	if ctx.wants(&[&SEND, &PREIMAGE, &FEES]) {
+		outcomes.extend(tracked(send(ctx, payments)).await);
+	} else {
+		outcomes.extend([&SEND, &PREIMAGE, &FEES].map(|check| check.skip(NOT_SELECTED)));
+	}
+	outcomes.push(when_selected(ctx, &AMOUNTLESS, tracked(amountless(ctx, payments))).await);
 	outcomes
 }
 

@@ -2,7 +2,7 @@ use futures::future::join_all;
 use nostr_sdk::prelude::Keys;
 use serde_json::json;
 
-use super::{Context, Payments, describe, tracked};
+use super::{Context, Payments, describe, tracked, when_selected};
 use crate::check::{Check, Level, Outcome, Severity, Spec};
 use crate::counterparty::{sha256, to_hex};
 use crate::wallet::Request;
@@ -34,8 +34,8 @@ const SPENDING: [&str; 4] =
 
 pub async fn run(ctx: &Context) -> Vec<Outcome> {
 	// One after the other: SAFE-08 tests against whatever budget SAFE-02 leaves.
-	let race = tracked(race(ctx)).await;
-	let every_method = tracked(every_method(ctx)).await;
+	let race = when_selected(ctx, &RACE, tracked(race(ctx))).await;
+	let every_method = when_selected(ctx, &EVERY_METHOD, tracked(every_method(ctx))).await;
 	vec![race, every_method]
 }
 
