@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use nostr_sdk::prelude::MockRelay;
 use nwc_check::check::{Outcome, Status};
-use nwc_check::checks::{self, Context, Payments};
+use nwc_check::checks::{self, Context, Payments, Selection};
 use nwc_check::wallet::Wallet;
 
 use crate::support::{Bugs, MockCounterparty, MockNetwork, MockWallet};
@@ -24,6 +24,7 @@ struct Run {
 	broke_counterparty: bool,
 	max_sats: u64,
 	budget_sats: Option<u64>,
+	only: &'static [&'static str],
 }
 
 impl Default for Run {
@@ -35,6 +36,7 @@ impl Default for Run {
 			broke_counterparty: false,
 			max_sats: 1000,
 			budget_sats: Some(100),
+			only: &[],
 		}
 	}
 }
@@ -51,6 +53,8 @@ impl Run {
 			.await
 			.unwrap()
 			.with_readonly(readonly);
+		let only: Vec<String> = self.only.iter().map(|id| id.to_string()).collect();
+		ctx = ctx.with_selection(Selection::new(&only, &[]).unwrap());
 		if self.counterparty {
 			let node = Box::new(MockCounterparty {
 				network: network.clone(),
@@ -209,4 +213,33 @@ async fn each_bug_is_caught_on_its_own() {
 			outcomes.iter().filter(|o| o.is_problem()).collect::<Vec<_>>()
 		);
 	}
+}
+
+#[tokio::test]
+async fn only_the_selected_check_moves_funds() {
+	let (outcomes, network) = Run { only: &["SAFE-03"], ..Run::default() }.checks().await;
+	assert_eq!(status(&outcomes, "SAFE-03"), Status::Pass);
+	// SAFE-03 pays one 10 sat invoice; any other payment check would move more.
+	assert_eq!(network.moved_msat(), 10_000);
+	for outcome in outcomes.iter().filter(|outcome| outcome.id != "SAFE-03") {
+		assert_eq!(outcome.status, Status::Skip, "{}", outcome.id);
+		assert_eq!(outcome.detail, "not selected", "{}", outcome.id);
+	}
+}
+
+#[tokio::test]
+async fn checks_that_share_a_payment_run_together() {
+	let (outcomes, network) = Run { only: &["PAY-03"], ..Run::default() }.checks().await;
+	assert_eq!(status(&outcomes, "PAY-03"), Status::Pass);
+	assert_eq!(status(&outcomes, "PAY-02"), Status::Skip);
+	assert_eq!(network.moved_msat(), 10_000);
+}
+
+#[tokio::test]
+async fn read_only_selection_moves_nothing() {
+	let (outcomes, network) = Run { only: &["DISC", "ENC"], ..Run::default() }.checks().await;
+	assert!(
+		outcomes.iter().filter(|o| o.id.starts_with("DISC")).all(|o| o.detail != "not selected")
+	);
+	assert_eq!(network.moved_msat(), 0);
 }

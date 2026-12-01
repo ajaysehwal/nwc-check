@@ -12,7 +12,7 @@ use anyhow::{Context as _, Result, bail};
 use clap::Parser;
 use nostr::nips::nip47::NostrWalletConnectUri;
 use nwc_check::check::{Outcome, Summary};
-use nwc_check::checks::{self, Context, Payments};
+use nwc_check::checks::{self, Context, Payments, Selection};
 use nwc_check::counterparty::{Counterparty, Lnd};
 use nwc_check::report::Report;
 use nwc_check::wallet::{Wallet, WalletError};
@@ -44,6 +44,10 @@ async fn run(args: RunArgs) -> Result<ExitCode> {
 	let loaded = Config::load(args.config.as_deref())?;
 	let source = loaded.as_ref().map(|(path, _)| path.display().to_string());
 	let settings = Settings::resolve(&args, loaded.map(|(_, config)| config).unwrap_or_default())?;
+	let selection = Selection::new(&settings.only, &settings.skip).map_err(anyhow::Error::msg)?;
+	if selection.count() == 0 {
+		bail!("--only and --skip leave no checks to run");
+	}
 	let wallet_key = uri.public_key.to_hex();
 	let relays: Vec<String> = uri.relays.iter().map(ToString::to_string).collect();
 
@@ -85,6 +89,7 @@ async fn run(args: RunArgs) -> Result<ExitCode> {
 		Context::load(wallet, settings.network.map(|network| network.as_str().to_owned()))
 			.await
 			.context("failed to query the wallet service")?;
+	ctx = ctx.with_selection(selection.clone());
 	if let Some(readonly) = readonly {
 		ctx = ctx.with_readonly(readonly);
 	}
@@ -133,13 +138,15 @@ async fn run(args: RunArgs) -> Result<ExitCode> {
 		Ok(_) => {}
 	}
 
-	let total = checks::catalog().len();
+	let total = selection.count();
 	let mut results: Vec<Outcome> = Vec::new();
 	ui.busy(format!("Running checks 0/{total}"));
 	checks::run_by_section(&ctx, |section, outcomes| {
 		let shown: Vec<Outcome> =
-			outcomes.into_iter().filter(|outcome| selected(&settings.only, outcome.id)).collect();
-		say(&|ui| ui.section(section, &shown));
+			outcomes.into_iter().filter(|outcome| selection.includes(outcome.id)).collect();
+		if !shown.is_empty() {
+			say(&|ui| ui.section(section, &shown));
+		}
 		results.extend(shown);
 		ui.busy(format!("Running checks {}/{total}", results.len()));
 	})
@@ -226,10 +233,6 @@ fn write_report(path: Option<&Path>, contents: &str) -> Result<()> {
 			Ok(())
 		}
 	}
-}
-
-fn selected(only: &[String], id: &str) -> bool {
-	only.is_empty() || only.iter().any(|prefix| id.starts_with(&prefix.to_uppercase()))
 }
 
 fn plural(count: usize, noun: &str) -> String {

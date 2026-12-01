@@ -27,6 +27,7 @@ The JSON report records evidence for each check: every request it sent, as `meth
 
 ## When checks skip
 
+- Checks left out with `--only` or `--skip` are skipped as "not selected", and send nothing.
 - Checks for methods or encryption schemes the wallet doesn't advertise are skipped.
 - Checks that move funds are skipped without a counterparty and `--allow-spend`, and on mainnet: everything under Payments, Ledger and Budget, plus CORE-04 and SAFE-03 to SAFE-06.
 - Payment checks are skipped, not failed, when the wallet refuses with `QUOTA_EXCEEDED`, since that means the connection's budget ran out.
