@@ -20,8 +20,57 @@ pub enum Command {
 	Run(Box<RunArgs>),
 	/// Write a nwc-check.toml with every setting, so runs only need the connection string
 	Init(InitArgs),
+	/// Send one NIP-47 request and print the reply
+	Request(Box<RequestArgs>),
 	/// List all checks
 	List,
+}
+
+#[derive(clap::Args)]
+pub struct RequestArgs {
+	/// Method to call, e.g. get_info or make_invoice
+	pub method: String,
+
+	/// Request params as JSON, e.g. '{"amount":21000}'
+	#[arg(long, short, value_name = "JSON")]
+	pub params: Option<String>,
+
+	/// Connection string (nostr+walletconnect://...)
+	#[arg(long, env = "NWC_URI", hide_env_values = true, value_name = "URI")]
+	pub uri: String,
+
+	/// Encryption tag: nip44_v2, nip04, none, or any other value to test an unsupported scheme.
+	/// Defaults to nip44_v2 when the wallet advertises it
+	#[arg(long, value_name = "SCHEME")]
+	pub encryption: Option<String>,
+
+	/// Add an expiration tag that passed a minute ago, as in SAFE-01
+	#[arg(long)]
+	pub expired: bool,
+
+	/// Sign the request as if it was made an hour ago, as in SAFE-06
+	#[arg(long)]
+	pub stale: bool,
+
+	/// Sign with a new key the wallet doesn't know, as in ERR-02
+	#[arg(long)]
+	pub unknown_client: bool,
+
+	/// Allow pay_invoice, pay_keysend and the multi_pay methods. They never run on mainnet
+	#[arg(long)]
+	pub allow_spend: bool,
+
+	/// Most sats the request may pay (default 100)
+	#[arg(long, value_name = "SATS", default_value_t = 100)]
+	pub max_sats: u64,
+
+	/// Seconds to wait for the reply
+	#[arg(long, value_name = "SECS", default_value_t = 10)]
+	pub timeout: u64,
+
+	/// Print only the reply's JSON, for scripts
+	#[arg(long)]
+	pub json: bool,
 }
 
 #[derive(clap::Args)]
