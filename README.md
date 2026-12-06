@@ -33,13 +33,14 @@ nwc-check run
 | `--output <PATH>`, `-o` | Write the report to this file. Defaults to `nwc-check-report.html` for `html`, and to stdout for `json` and `junit` |
 | `--config <PATH>` | Settings file (default `./nwc-check.toml` when it exists) |
 | `--network <NETWORK>` | Fail if the wallet reports a different network (`mainnet`, `testnet`, `signet`, `regtest`) |
-| `--only <IDS>` | Only report checks whose ID starts with one of these prefixes, e.g. `DISC,ENC-01` |
+| `--only <IDS>` | Only run checks whose ID starts with one of these prefixes, e.g. `DISC,ENC-01` |
+| `--skip <IDS>` | Leave out checks whose ID starts with one of these prefixes, e.g. `SAFE-02,SAFE-08` |
 | `--format <FORMAT>` | `text` (default), `json`, `html` or `junit` |
 | `--timeout <SECS>` | Seconds to wait for each reply (default 10) |
 | `--strict` | Treat warnings as failures |
 | `--no-color` | Disable colored output (`NO_COLOR` is also respected) |
 
-`nwc-check list` prints all checks.
+`nwc-check list` prints all checks. With `--only` and `--skip`, checks that aren't selected send nothing and move no funds, so `nwc-check run --only ENC-03` takes seconds. Checks that share a request run it once: `--only PAY-03` sends the one payment PAY-02, PAY-03 and CORE-07 use, and reports only PAY-03. An ID prefix that matches no check is an error.
 
 To share a run, also write it as a single HTML page:
 

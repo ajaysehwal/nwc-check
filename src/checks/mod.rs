@@ -21,6 +21,7 @@ use crate::evidence::{Evidence, Exchange, track};
 use crate::wallet::{Encryption, Reply, Request, Scheme, Wallet, WalletError};
 
 pub const UNKNOWN_METHOD: &str = "nwc_check_unknown_method";
+pub const NOT_SELECTED: &str = "not selected";
 pub const NO_COUNTERPARTY: &str = "no counterparty node (see --lnd-url)";
 
 pub struct Payments {
@@ -66,6 +67,40 @@ impl Payments {
 	}
 }
 
+/// Which checks a run includes, by ID prefix: `--only` and `--skip`.
+#[derive(Clone, Debug, Default)]
+pub struct Selection {
+	only: Vec<String>,
+	skip: Vec<String>,
+}
+
+impl Selection {
+	/// Fails on a prefix that matches no check, so a typo doesn't quietly run nothing.
+	pub fn new(only: &[String], skip: &[String]) -> Result<Self, String> {
+		let normalize = |prefixes: &[String]| -> Result<Vec<String>, String> {
+			prefixes
+				.iter()
+				.map(|prefix| prefix.trim().to_uppercase())
+				.filter(|prefix| !prefix.is_empty())
+				.map(|prefix| match catalog().iter().any(|check| check.id.starts_with(&prefix)) {
+					true => Ok(prefix),
+					false => Err(format!("no check matches {prefix} (see nwc-check list)")),
+				})
+				.collect()
+		};
+		Ok(Self { only: normalize(only)?, skip: normalize(skip)? })
+	}
+
+	pub fn includes(&self, id: &str) -> bool {
+		let matches = |prefixes: &[String]| prefixes.iter().any(|prefix| id.starts_with(prefix));
+		(self.only.is_empty() || matches(&self.only)) && !matches(&self.skip)
+	}
+
+	pub fn count(&self) -> usize {
+		catalog().iter().filter(|check| self.includes(check.id)).count()
+	}
+}
+
 pub struct Context {
 	pub wallet: Wallet,
 	pub info: Option<Event>,
@@ -76,6 +111,7 @@ pub struct Context {
 	pub unknown_method: Result<Reply, WalletError>,
 	pub payments: Result<Payments, String>,
 	pub readonly: Option<Wallet>,
+	pub selection: Selection,
 	shared: Vec<Exchange>,
 }
 
@@ -115,6 +151,7 @@ impl Context {
 			unknown_method,
 			payments: Err(NO_COUNTERPARTY.to_owned()),
 			readonly: None,
+			selection: Selection::default(),
 			shared: evidence.exchanges,
 		})
 	}
@@ -131,6 +168,16 @@ impl Context {
 			_ => Ok(payments),
 		};
 		self
+	}
+
+	pub fn with_selection(mut self, selection: Selection) -> Self {
+		self.selection = selection;
+		self
+	}
+
+	/// Whether any of `checks` is part of this run.
+	pub fn wants(&self, checks: &[&Check]) -> bool {
+		checks.iter().any(|check| self.selection.includes(check.id))
 	}
 
 	pub fn with_readonly(mut self, wallet: Wallet) -> Self {
@@ -256,7 +303,17 @@ impl Section {
 	}
 
 	async fn run(self, ctx: &Context) -> Vec<Outcome> {
-		let mut outcomes = self.outcomes(ctx).await;
+		let mut outcomes =
+			if ctx.wants(self.checks()) { self.outcomes(ctx).await } else { Vec::new() };
+		// Checks that shared work with a selected one still report "not selected".
+		for check in self.checks() {
+			if !ctx.selection.includes(check.id) {
+				outcomes.retain(|outcome| outcome.id != check.id);
+				outcomes.push(check.skip(NOT_SELECTED));
+			}
+		}
+		let order = |id: &str| self.checks().iter().position(|check| check.id == id);
+		outcomes.sort_by_key(|outcome| order(outcome.id));
 		for outcome in &mut outcomes {
 			outcome.section = self.title();
 		}
@@ -335,6 +392,15 @@ impl Attach for Vec<Outcome> {
 	}
 }
 
+/// Runs `future` only when `check` is part of this run, so an unselected check sends nothing.
+async fn when_selected(
+	ctx: &Context,
+	check: &Check,
+	future: impl Future<Output = Outcome>,
+) -> Outcome {
+	if ctx.wants(&[check]) { future.await } else { check.skip(NOT_SELECTED) }
+}
+
 /// Runs a check function and attaches the exchanges it made to its outcomes.
 async fn tracked<T: Attach>(future: impl Future<Output = T>) -> T {
 	let (outcomes, evidence) = track(future).await;
@@ -362,5 +428,37 @@ fn describe(reply: &Result<Reply, WalletError>) -> String {
 			None => "replied successfully".to_owned(),
 		},
 		Err(error) => error.to_string(),
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::Selection;
+
+	fn selection(only: &[&str], skip: &[&str]) -> Selection {
+		let owned = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<Vec<_>>();
+		Selection::new(&owned(only), &owned(skip)).unwrap()
+	}
+
+	#[test]
+	fn prefixes_pick_checks() {
+		let safe = selection(&["safe"], &[]);
+		assert!(safe.includes("SAFE-03") && !safe.includes("DISC-01"));
+		let exact = selection(&["CORE-01"], &[]);
+		assert!(exact.includes("CORE-01") && !exact.includes("CORE-02"));
+		assert!(selection(&[], &[]).includes("DISC-01"));
+	}
+
+	#[test]
+	fn skip_wins_over_only() {
+		let selection = selection(&["SAFE"], &["SAFE-02"]);
+		assert!(selection.includes("SAFE-03") && !selection.includes("SAFE-02"));
+	}
+
+	#[test]
+	fn unknown_prefixes_are_rejected() {
+		let error = Selection::new(&["CORE-99".to_owned()], &[]).unwrap_err();
+		assert!(error.contains("CORE-99"), "{error}");
+		assert!(Selection::new(&[], &["NOPE".to_owned()]).is_err());
 	}
 }
