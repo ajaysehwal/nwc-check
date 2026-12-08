@@ -1,0 +1,86 @@
+name: Desktop
+
+# Builds the installers on pull requests that touch the app. A desktop-v* tag also collects them
+# into a draft release, which someone has to publish.
+on:
+  push:
+    tags: ["desktop-v*"]
+  pull_request:
+    paths: ["desktop/**", "src/**", ".github/workflows/desktop.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos
+            os: macos-latest
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin --bundles dmg
+          - name: windows
+            os: windows-latest
+            args: --bundles nsis
+          - name: linux
+            os: ubuntu-22.04
+            args: --bundles deb,appimage
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - run: npm ci
+        working-directory: desktop
+      - run: npm run tauri build -- ${{ matrix.args }}
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nwc-check-${{ matrix.name }}
+          path: |
+            desktop/src-tauri/target/**/bundle/dmg/*.dmg
+            desktop/src-tauri/target/**/bundle/nsis/*.exe
+            desktop/src-tauri/target/**/bundle/deb/*.deb
+            desktop/src-tauri/target/**/bundle/appimage/*.AppImage
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # GitHub turns spaces in asset names into dots, so rename first to match the checksums.
+          mkdir release
+          find installers -type f | while read -r file; do
+            name=$(basename "$file")
+            cp "$file" "release/${name// /.}"
+          done
+          (cd release && sha256sum -- * > ../SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" release/* SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "NWC Check ${GITHUB_REF_NAME#desktop-v}" --generate-notes

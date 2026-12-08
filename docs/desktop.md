@@ -16,6 +16,11 @@ npm run tauri build   # .app and .dmg in src-tauri/target/release/bundle
 No wallet at hand? `cargo run --example mock_wallet` in the repository root prints a connection
 string for a local one (`-- --buggy` makes checks fail).
 
+## Release
+
+Push a tag named `desktop-v<version>`, matching `version` in `src-tauri/tauri.conf.json`. CI
+builds the installers and creates a draft release; check them, then publish it.
+
 ## Screens
 
 | Screen | What it does |

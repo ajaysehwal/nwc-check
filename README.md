@@ -29,7 +29,12 @@ Prefer a window to a terminal? **NWC Check** runs the same checks:
 - **Checks**: run all or some, filter problems and save an HTML report.
 - **Logs**: everything sent and received in the session.
 
-There are no downloads yet, so build it from a clone of this repository (needs Rust and Node.js; developed on macOS):
+Installers for macOS (`.dmg`), Windows (`.exe`) and Linux (`.deb`, `.AppImage`) will be on the [Releases](https://github.com/ajaysehwal/nwc-check/releases) page once the first one is published. They aren't signed with a paid developer certificate, so your system warns you the first time:
+
+- **macOS:** open the app once, then go to System Settings, Privacy & Security, and choose Open Anyway.
+- **Windows:** choose More info, then Run anyway.
+
+Each release lists SHA-256 checksums. To build it yourself instead (needs Rust and Node.js):
 
 ```sh
 cd desktop
