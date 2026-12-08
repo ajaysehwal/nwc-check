@@ -1,4 +1,5 @@
 mod cli;
+mod cli_request;
 mod config;
 mod polar;
 mod ui;
@@ -6,14 +7,13 @@ mod ui;
 use std::io::IsTerminal;
 use std::path::Path;
 use std::process::ExitCode;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use anyhow::{Context as _, Result, bail};
 use clap::Parser;
 use nostr::nips::nip47::NostrWalletConnectUri;
 use nwc_check::check::{Outcome, Summary};
 use nwc_check::checks::{self, Context, Payments, Selection};
-use nwc_check::counterparty::{Counterparty, Lnd};
 use nwc_check::report::Report;
 use nwc_check::wallet::{Wallet, WalletError};
 
@@ -30,6 +30,10 @@ async fn main() -> ExitCode {
 		}
 		Command::Init(args) => init(args),
 		Command::Run(args) => run(*args).await,
+		Command::Request(args) => cli_request::send(*args).await.map(|answer| match answer {
+			cli_request::Answer::Result => ExitCode::SUCCESS,
+			cli_request::Answer::Error => ExitCode::FAILURE,
+		}),
 	};
 	result.unwrap_or_else(|error| {
 		eprintln!("{} {error:#}", console::style("error:").red().bold());
@@ -184,15 +188,14 @@ async fn run(args: RunArgs) -> Result<ExitCode> {
 }
 
 async fn counterparty(lnd: &LndSettings, settings: &Settings) -> Result<Payments> {
-	let node = Lnd::new(&lnd.url, &lnd.macaroon, lnd.cert.as_deref(), Duration::from_secs(60))?;
-	node.check_access().await.context("the counterparty LND node can't be used")?;
-	let info = node.info().await.context("failed to query the counterparty LND node")?;
-	let payments = Payments::new(
-		Box::new(node),
-		info.network,
-		settings.amount_sats * 1000,
-		settings.max_sats * 1000,
-	);
+	let payments = Payments::from_lnd(
+		&lnd.url,
+		&lnd.macaroon,
+		lnd.cert.as_deref(),
+		settings.amount_sats,
+		settings.max_sats,
+	)
+	.await?;
 	Ok(payments.with_wallet_budget(settings.budget_sats.map(|sats| sats * 1000)))
 }
 

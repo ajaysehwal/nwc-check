@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="desktop/public/icon.svg" alt="nwc-check icon" width="144">
+</p>
+
 # nwc-check
 
 Conformance and safety checks for [Nostr Wallet Connect](https://github.com/nostr-protocol/nips/blob/master/47.md) (NIP-47) wallet services.
@@ -14,7 +18,29 @@ By default no check moves funds. Some create unpaid invoices in the wallet. Paym
 cargo install --git https://github.com/ajaysehwal/nwc-check
 ```
 
-## Usage
+## Desktop app
+
+<img src="desktop/public/icon.svg" alt="" width="64" align="right">
+
+Prefer a window to a terminal? **NWC Check** runs the same checks:
+
+- **Connect** by pasting a connection string. It stays in memory on your computer and is never saved.
+- **Requests**: send one method, including expired, stale or unknown-client cases.
+- **Checks**: run all or some, filter problems and save an HTML report.
+- **Logs**: everything sent and received in the session.
+
+There are no downloads yet, so build it from a clone of this repository (needs Rust and Node.js; developed on macOS):
+
+```sh
+cd desktop
+npm install
+npm run tauri dev     # run it
+npm run tauri build   # make the .app and .dmg
+```
+
+Spending is off by default and refused on mainnet. Use a test connection. More in [docs/desktop.md](docs/desktop.md).
+
+## Command line
 
 ```sh
 nwc-check run "nostr+walletconnect://<wallet-pubkey>?relay=wss://...&secret=..."
@@ -51,6 +77,34 @@ nwc-check run --format html "nostr+walletconnect://..."
 The run shows its usual progress and results, writes `nwc-check-report.html` (or the file given with `--output`), and ends with a `file://` link to open it. The page has no scripts and loads nothing from the network. It shows the verdict, each problem with its evidence and a link to the spec, and every result grouped by section.
 
 For CI, `--format junit` writes JUnit XML, to stdout or to the file given with `--output`, with one test suite per section and one test case per check. Failures carry the reason, the spec link and the requests. Skips are marked as skipped. Warnings fail only with `--strict`, matching the exit code.
+
+### Send one request
+
+`nwc-check request` sends a single NIP-47 request and prints the request and reply events, the encryption both ways, the time it took and the decrypted reply. It's the quickest way to look at one method by hand, or to confirm a bug before reporting it.
+
+```sh
+export NWC_URI="nostr+walletconnect://..."
+nwc-check request get_info
+nwc-check request make_invoice --params '{"amount":21000,"description":"test"}'
+nwc-check request get_info --encryption nip04
+nwc-check request get_info --encryption nwc_check_unsupported   # as ENC-03 does
+nwc-check request get_info --expired                            # as SAFE-01 does
+nwc-check request get_info --unknown-client                     # as ERR-02 does
+nwc-check request lookup_invoice --params '{"payment_hash":"..."}' --json | jq .result
+```
+
+| Option | Description |
+|---|---|
+| `--params <JSON>`, `-p` | Request params |
+| `--encryption <SCHEME>` | `nip44_v2`, `nip04`, `none`, or any other value to test an unsupported scheme. Defaults to `nip44_v2` when the wallet advertises it |
+| `--expired` | Add an `expiration` tag that passed a minute ago |
+| `--stale` | Sign the request as if it was made an hour ago |
+| `--unknown-client` | Sign with a new key the wallet doesn't know |
+| `--allow-spend` | Allow `pay_invoice`, `pay_keysend` and the `multi_pay` methods |
+| `--max-sats <SATS>` | Most the request may pay (default 100) |
+| `--json` | Print only the reply's JSON |
+
+Spending methods follow the same rules as `run`: they need `--allow-spend`, they're refused unless the wallet reports a network other than mainnet, and they can't pay more than `--max-sats`. The amount is read from the invoice or the params before anything is sent. The exit code is 0 for a result, 1 for an error reply, and 2 when there's no reply or the input is invalid.
 
 ### Settings file
 

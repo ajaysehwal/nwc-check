@@ -1,0 +1,38 @@
+[package]
+name = "nwc-check-desktop"
+version = "0.1.0"
+description = "Desktop app for nwc-check"
+license = "MIT"
+edition = "2024"
+publish = false
+
+# Its own workspace, so the CLI never builds Tauri.
+[workspace]
+
+[lib]
+name = "nwc_check_desktop"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+nostr = { version = "0.45", features = ["nip47"] }
+nwc-check = { path = "../.." }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tokio = { version = "1", features = ["sync"] }
+
+[dev-dependencies]
+anyhow = "1"
+bitcoin = "0.32"
+bitcoin_hashes = "1"
+futures = "0.3"
+lightning-invoice = "0.34"
+nostr-sdk = { version = "0.45", features = ["local-relay"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

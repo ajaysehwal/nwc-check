@@ -168,6 +168,13 @@ pub struct Signed {
 	signer: Keys,
 }
 
+impl Signed {
+	/// The signed request event, as published.
+	pub fn event(&self) -> &Event {
+		&self.event
+	}
+}
+
 pub struct Redelivery {
 	pub echoed: bool,
 	pub reply: Option<Reply>,
