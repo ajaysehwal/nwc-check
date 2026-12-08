@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="desktop/public/icon.svg" alt="nwc-check icon" width="144">
+</p>
+
 # nwc-check
 
 Conformance and safety checks for [Nostr Wallet Connect](https://github.com/nostr-protocol/nips/blob/master/47.md) (NIP-47) wallet services.
@@ -14,7 +18,29 @@ By default no check moves funds. Some create unpaid invoices in the wallet. Paym
 cargo install --git https://github.com/ajaysehwal/nwc-check
 ```
 
-## Usage
+## Desktop app
+
+<img src="desktop/public/icon.svg" alt="" width="64" align="right">
+
+Prefer a window to a terminal? **NWC Check** runs the same checks:
+
+- **Connect** by pasting a connection string. It stays in memory on your computer and is never saved.
+- **Requests**: send one method, including expired, stale or unknown-client cases.
+- **Checks**: run all or some, filter problems and save an HTML report.
+- **Logs**: everything sent and received in the session.
+
+There are no downloads yet, so build it from a clone of this repository (needs Rust and Node.js; developed on macOS):
+
+```sh
+cd desktop
+npm install
+npm run tauri dev     # run it
+npm run tauri build   # make the .app and .dmg
+```
+
+Spending is off by default and refused on mainnet. Use a test connection. More in [docs/desktop.md](docs/desktop.md).
+
+## Command line
 
 ```sh
 nwc-check run "nostr+walletconnect://<wallet-pubkey>?relay=wss://...&secret=..."
