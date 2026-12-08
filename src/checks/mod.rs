@@ -9,14 +9,17 @@ mod payments;
 mod response;
 mod safety;
 
+use std::path::Path;
 use std::sync::Mutex;
+use std::time::Duration;
 
+use anyhow::Context as _;
 use futures::StreamExt;
 use futures::stream::FuturesUnordered;
 use nostr_sdk::prelude::Event;
 
 use crate::check::{Check, Outcome};
-use crate::counterparty::Counterparty;
+use crate::counterparty::{Counterparty, Lnd};
 use crate::evidence::{Evidence, Exchange, track};
 use crate::wallet::{Encryption, Reply, Request, Scheme, Wallet, WalletError};
 
@@ -46,6 +49,20 @@ impl Payments {
 			wallet_budget_msat: None,
 			remaining_msat: Mutex::new(max_msat),
 		}
+	}
+
+	/// Payments through an LND node, after checking that its macaroon can make them.
+	pub async fn from_lnd(
+		url: &str,
+		macaroon: &Path,
+		tls_cert: Option<&Path>,
+		amount_sats: u64,
+		max_sats: u64,
+	) -> anyhow::Result<Self> {
+		let node = Lnd::new(url, macaroon, tls_cert, Duration::from_secs(60))?;
+		node.check_access().await.context("the counterparty LND node can't be used")?;
+		let info = node.info().await.context("failed to query the counterparty LND node")?;
+		Ok(Self::new(Box::new(node), info.network, amount_sats * 1000, max_sats * 1000))
 	}
 
 	pub fn with_wallet_budget(mut self, budget_msat: Option<u64>) -> Self {
