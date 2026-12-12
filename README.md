@@ -26,7 +26,7 @@ More in [docs/desktop.md](docs/desktop.md).
 Install (needs [Rust](https://rustup.rs)):
 
 ```sh
-cargo install --git https://github.com/ajaysehwal/nwc-check --tag v0.1.0 nwc-check
+cargo install --git https://github.com/ajaysehwal/nwc-check --tag v0.1.0-alpha nwc-check
 ```
 
 Run the checks. Passing the connection string through `NWC_URI` keeps its secret out of your shell history if you load it from a file or password manager:
