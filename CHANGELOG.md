@@ -4,6 +4,7 @@
 
 - Payments on mainnet are possible with a second opt-in: `--allow-mainnet`, or a confirmation
   in the desktop app. They were refused before.
+- SAFE-07 is removed: it tested `create_connection`, Alby Hub's own method.
 - SAFE-15: a burst of requests must be rate limited and the wallet must recover. Off by default;
   turn it on with `--with-flood`.
 - Desktop app: an Advanced screen with a rate limit test and response times.
