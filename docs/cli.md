@@ -67,7 +67,7 @@ nwc-check request lookup_invoice --params '{"payment_hash":"..."}' --json | jq .
 | `--max-sats <SATS>` | Most the request may pay (default 100) |
 | `--json` | Print only the reply's JSON |
 
-Spending methods follow the same rules as `run`: they need `--allow-spend`, they're refused unless the wallet reports a network other than mainnet, and they can't pay more than `--max-sats`. The amount is read from the invoice or the params before anything is sent. The exit code is 0 for a result, 1 for an error reply, and 2 when there's no reply or the input is invalid.
+Spending methods follow the same rules as `run`: they need `--allow-spend`, they need `--allow-mainnet` too on mainnet or when the wallet doesn't report its network, and they can't pay more than `--max-sats`. The amount is read from the invoice or the params before anything is sent. The exit code is 0 for a result, 1 for an error reply, and 2 when there's no reply or the input is invalid.
 
 ## Settings file
 
@@ -115,7 +115,9 @@ The counterparty needs a route to the wallet, for example a channel on regtest o
 Spending is guarded:
 
 - Without `--allow-spend`, no request that can move funds is sent, and the counterparty isn't contacted.
-- If the wallet or the counterparty is on mainnet, or they're on different networks, payment checks are skipped. There is no override.
+- If the wallet or the counterparty is on mainnet, payment checks are skipped unless you add `--allow-mainnet`. That spends real bitcoin, so it can't be set in the settings file.
+- If they're on different networks, payment checks are skipped.
+- `--max-sats` limits what nwc-check asks to pay. The safety checks try to make the wallet pay twice or over budget, so a wallet with that bug can lose more.
 - Each payment is 10 sats by default (`--amount`), and all payments in a run together never move more than `--max-sats` (default 100). A payment that would go over is skipped.
 
 | Option | Description |
@@ -124,6 +126,7 @@ Spending is guarded:
 | `--lnd-macaroon <PATH>` | Macaroon with info:read, invoices:write and offchain:write, e.g. `admin.macaroon` |
 | `--lnd-cert <PATH>` | TLS certificate, for nodes with a self-signed cert |
 | `--allow-spend` | Allow checks that move funds |
+| `--allow-mainnet` | Also run them on mainnet, with real bitcoin |
 | `--amount <SATS>` | Amount of each test payment (default 10) |
 | `--max-sats <SATS>` | Most sats a run may move in total (default 100) |
 | `--budget-sats <SATS>` | Remaining budget of the connection, for wallets without `get_budget` |

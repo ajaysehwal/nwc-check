@@ -48,7 +48,7 @@ All options, settings files, payment checks and CI output are in [docs/cli.md](d
 
 ## Is it safe?
 
-- Nothing moves funds unless you turn spending on, and it never does on mainnet.
+- Nothing moves funds unless you turn spending on. Real bitcoin on mainnet needs its own opt-in (`--allow-mainnet`).
 - Some checks create unpaid invoices in the wallet.
 - The connection string is a spending key. Use a test connection with a small budget, and delete it afterwards.
 
