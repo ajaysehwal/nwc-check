@@ -1,13 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
-- Payments on mainnet are possible with a second opt-in: `--allow-mainnet`, or a confirmation
-  in the desktop app. They were refused before.
-- SAFE-07 is removed: it tested `create_connection`, Alby Hub's own method.
+- Desktop app: an Advanced screen that sends up to 1000 read-only requests to test rate limiting,
+  and measures response times.
 - SAFE-15: a burst of requests must be rate limited and the wallet must recover. Off by default;
-  turn it on with `--with-flood`.
-- Desktop app: an Advanced screen with a rate limit test and response times.
+  turn it on with `--with-flood` or in the app's check options.
+- Payments on mainnet are now possible with a second opt-in: `--allow-mainnet`, or a confirmation
+  in the desktop app. They were always refused before. Safety checks try to make the wallet pay
+  twice or over budget, so a wallet with that bug can lose more than the limit.
+- SAFE-07 is removed: it tested `create_connection`, Alby Hub's own method.
 
 ## 0.1.0
 
