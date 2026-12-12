@@ -15,7 +15,7 @@ By default no check moves funds. Some create unpaid invoices in the wallet. Paym
 ## Install
 
 ```sh
-cargo install --git https://github.com/ajaysehwal/nwc-check
+cargo install --git https://github.com/ajaysehwal/nwc-check --tag v0.1.0 nwc-check
 ```
 
 ## Desktop app
@@ -29,7 +29,7 @@ Prefer a window to a terminal? **NWC Check** runs the same checks:
 - **Checks**: run all or some, filter problems and save an HTML report.
 - **Logs**: everything sent and received in the session.
 
-Installers for macOS (`.dmg`), Windows (`.exe`) and Linux (`.deb`, `.AppImage`) will be on the [Releases](https://github.com/ajaysehwal/nwc-check/releases) page once the first one is published. They aren't signed with a paid developer certificate, so your system warns you the first time:
+Installers for macOS (`.dmg`), Windows (`.exe`) and Linux (`.deb`, `.AppImage`) are on the [Releases](https://github.com/ajaysehwal/nwc-check/releases) page. They aren't signed with a paid developer certificate, so your system warns you the first time:
 
 - **macOS:** open the app once, then go to System Settings, Privacy & Security, and choose Open Anyway.
 - **Windows:** choose More info, then Run anyway.
