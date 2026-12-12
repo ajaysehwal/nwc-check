@@ -3,7 +3,7 @@
 mod support;
 
 use nostr_sdk::prelude::MockRelay;
-use nwc_check_desktop::session::{RequestInput, RunInput, Session};
+use nwc_check_desktop::session::{LoadInput, RequestInput, RunInput, Session};
 
 use crate::support::{Bugs, MockNetwork, MockWallet};
 
@@ -36,7 +36,7 @@ async fn a_session_never_returns_the_secret() {
 	let output = session.request(request("make_invoice", &params)).await.unwrap();
 	seen += &session.redactor.value(&output).unwrap().to_string();
 
-	let input = RunInput { only: vec!["DISC".into()], strict: false, payments: None };
+	let input = RunInput { only: vec!["DISC".into()], strict: false, flood: false, payments: None };
 	let mut sections = 0;
 	let run = session.run_checks(input, |_| sections += 1).await.unwrap();
 	seen += &session.redactor.value(&run).unwrap().to_string();
@@ -55,4 +55,24 @@ async fn a_bad_connection_string_is_not_echoed() {
 	let error =
 		Session::connect("nostr+walletconnect://nope?secret=hunter2", |_| {}).await.err().unwrap();
 	assert!(!error.contains("hunter2"), "{error}");
+}
+
+#[tokio::test]
+async fn load_tests_count_rate_limited_replies() {
+	let relay = MockRelay::run().await.unwrap();
+	let connections =
+		MockWallet::start(&relay, Bugs::default(), MockNetwork::default(), None).await;
+	let (session, _) = Session::connect(&connections.uri.to_string(), |_| {}).await.unwrap();
+	let input = |method: &str, count| LoadInput { method: method.to_owned(), count };
+
+	let burst = session.burst(input("get_info", 30)).await.unwrap();
+	assert_eq!(burst.tally.sent, 30);
+	assert!(burst.tally.limited > 0 && burst.stalled.is_none(), "{burst:?}");
+
+	let latency = session.latency(input("get_balance", 3)).await.unwrap();
+	assert_eq!(latency.samples.len(), 3);
+	assert!(latency.median.is_some());
+
+	let refused = session.burst(input("pay_invoice", 2)).await;
+	assert!(refused.is_err_and(|error| error.contains("read-only")));
 }
