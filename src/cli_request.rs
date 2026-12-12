@@ -28,9 +28,13 @@ pub async fn send(args: RequestArgs) -> Result<Answer> {
 		stale: args.stale,
 		unknown_client: args.unknown_client,
 		allow_spend: args.allow_spend,
+		allow_mainnet: args.allow_mainnet,
 		max_sats: args.max_sats,
 	};
-	options.spend_limit()?;
+	if let (Some(msat), true) = (options.spend_limit()?, options.allow_mainnet) {
+		let warning = console::style("MAINNET ALLOWED:").red().bold();
+		eprintln!("{warning} this can spend up to {} real sats", msat.div_ceil(1000));
+	}
 
 	let uri = NostrWalletConnectUri::parse(args.uri.trim())
 		.context("invalid connection string, expected nostr+walletconnect://...")?;

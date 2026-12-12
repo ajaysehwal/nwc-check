@@ -25,6 +25,8 @@ pub struct Options {
 	pub stale: bool,
 	pub unknown_client: bool,
 	pub allow_spend: bool,
+	/// Lets a spending request go to mainnet, or to a wallet that doesn't report its network.
+	pub allow_mainnet: bool,
 	pub max_sats: u64,
 }
 
@@ -55,7 +57,7 @@ impl Options {
 			return Ok(None);
 		}
 		ensure!(self.allow_spend, "{} can move funds and spending is off", self.method);
-		let msat = spend_msat(&self.method, &self.params)?;
+		let msat = spend_msat(&self.method, &self.params, self.allow_mainnet)?;
 		ensure!(
 			msat <= self.max_sats.saturating_mul(1000),
 			"this pays {} sats, more than the limit of {}",
@@ -90,11 +92,14 @@ pub async fn send(wallet: &Wallet, options: &Options) -> Result<Sent> {
 				.ok()
 				.and_then(|reply| reply.result()?.get("network")?.as_str().map(str::to_owned));
 			match network {
-				Some(network) if network == "mainnet" => {
-					bail!("the wallet is on mainnet; nwc-check never spends there")
+				Some(network) if network != "mainnet" => Some((network, msat)),
+				network if options.allow_mainnet => {
+					Some((network.unwrap_or_else(|| "an unknown network".to_owned()), msat))
 				}
-				Some(network) => Some((network, msat)),
-				None => bail!("the wallet didn't report its network, so nothing is paid"),
+				Some(_) => bail!("the wallet is on mainnet; paying there needs the mainnet opt-in"),
+				None => bail!(
+					"the wallet didn't report its network, so paying needs the mainnet opt-in"
+				),
 			}
 		}
 		None => None,
@@ -119,7 +124,7 @@ pub async fn send(wallet: &Wallet, options: &Options) -> Result<Sent> {
 
 /// The most a spending request can pay. A wallet may use either the invoice's amount or the
 /// amount param, so the larger one counts.
-fn spend_msat(method: &str, params: &Value) -> Result<u64> {
+fn spend_msat(method: &str, params: &Value, allow_mainnet: bool) -> Result<u64> {
 	let amount = |value: &Value| value.get("amount").and_then(Value::as_u64);
 	let invoice = |value: &Value| -> Result<u64> {
 		let decoded = value
@@ -129,8 +134,8 @@ fn spend_msat(method: &str, params: &Value) -> Result<u64> {
 			.context("no invoice in params")?
 			.map_err(|error| anyhow!("invalid invoice: {error}"))?;
 		ensure!(
-			decoded.currency() != Currency::Bitcoin,
-			"this is a mainnet invoice; nwc-check never pays those"
+			allow_mainnet || decoded.currency() != Currency::Bitcoin,
+			"this is a mainnet invoice; paying it needs the mainnet opt-in"
 		);
 		amount(value)
 			.max(decoded.amount_milli_satoshis())
@@ -168,6 +173,7 @@ mod tests {
 			stale: false,
 			unknown_client: false,
 			allow_spend: true,
+			allow_mainnet: false,
 			max_sats: 100,
 		}
 	}
@@ -184,5 +190,27 @@ mod tests {
 		assert!(off.spend_limit().is_err());
 		assert!(options("pay_invoice", json!({ "invoice": "x" })).spend_limit().is_err());
 		assert_eq!(options("get_info", json!({})).spend_limit().unwrap(), None);
+	}
+
+	#[test]
+	fn mainnet_invoice_needs_the_opt_in() {
+		use bitcoin::hashes::{Hash, sha256};
+		use bitcoin::secp256k1::{Secp256k1, SecretKey};
+		use lightning_invoice::{InvoiceBuilder, PaymentSecret};
+
+		let key = SecretKey::from_slice(&[1; 32]).unwrap();
+		let invoice = InvoiceBuilder::new(Currency::Bitcoin)
+			.description("test".to_owned())
+			.payment_hash(sha256::Hash::hash(&[2; 32]))
+			.payment_secret(PaymentSecret([3; 32]))
+			.duration_since_epoch(std::time::Duration::from_secs(1_700_000_000))
+			.min_final_cltv_expiry_delta(144)
+			.amount_milli_satoshis(1000)
+			.build_signed(|message| Secp256k1::new().sign_ecdsa_recoverable(message, &key))
+			.unwrap();
+		let mut pay = options("pay_invoice", json!({ "invoice": invoice.to_string() }));
+		assert!(pay.spend_limit().is_err());
+		pay.allow_mainnet = true;
+		assert_eq!(pay.spend_limit().unwrap(), Some(1000));
 	}
 }

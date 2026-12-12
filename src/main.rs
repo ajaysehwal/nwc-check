@@ -103,7 +103,8 @@ async fn run(args: RunArgs) -> Result<ExitCode> {
 	if let Some(lnd) = &settings.lnd {
 		ctx = if settings.allow_spend {
 			ui.busy("Connecting to the counterparty node");
-			ctx.with_payments(counterparty(lnd, &settings).await?)
+			let payments = counterparty(lnd, &settings).await?;
+			ctx.with_payments(payments.with_mainnet(args.counterparty.allow_mainnet))
 		} else {
 			ctx.block_payments("spending is off (see --allow-spend)")
 		};
@@ -117,6 +118,17 @@ async fn run(args: RunArgs) -> Result<ExitCode> {
 			),
 			Err(reason) => ui.step(false, format!("Payment checks off: {reason}")),
 		});
+	}
+	let on_mainnet = ctx.network().is_none_or(|network| network == "mainnet")
+		|| ctx.payments.as_ref().is_ok_and(|payments| payments.network == "mainnet");
+	if ctx.payments.is_ok() && on_mainnet {
+		// On stderr, so it shows with every --format.
+		eprintln!(
+			"{} real sats will move, up to {}. Some checks try to make the wallet pay twice or \
+			 over budget; a wallet with that bug can lose more.",
+			console::style("MAINNET:").red().bold(),
+			settings.max_sats
+		);
 	}
 	say(&|ui| match &ctx.info {
 		Some(_) => ui.step(

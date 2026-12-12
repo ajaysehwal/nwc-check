@@ -174,7 +174,7 @@ with_flood = false
 {lnd}
 
 [spending]
-# Allow checks that move funds. They never run on mainnet.
+# Allow checks that move funds. Mainnet also needs --allow-mainnet on the command line.
 allow = false
 # Amount of each test payment, in sats
 amount = 10
