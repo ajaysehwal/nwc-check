@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::Mutex;
 
-use crate::session::{LoadInput, RequestInput, RunInput, Session};
+use crate::session::{RequestInput, RunInput, Session};
 
 #[derive(Default)]
 struct App {
@@ -110,27 +110,6 @@ async fn run_checks(
 	}
 }
 
-/// Load tests share the lock with check runs, so neither skews the other.
-#[tauri::command]
-async fn load_burst(app: State<'_, App>, input: LoadInput) -> Result<Value, String> {
-	let _running = app.running.try_lock().map_err(|_| "Another test is already running")?;
-	let session = app.session().await?;
-	match session.burst(input).await {
-		Ok(output) => session.redactor.value(&output),
-		Err(error) => Err(session.redactor.text(&error)),
-	}
-}
-
-#[tauri::command]
-async fn load_latency(app: State<'_, App>, input: LoadInput) -> Result<Value, String> {
-	let _running = app.running.try_lock().map_err(|_| "Another test is already running")?;
-	let session = app.session().await?;
-	match session.latency(input).await {
-		Ok(output) => session.redactor.value(&output),
-		Err(error) => Err(session.redactor.text(&error)),
-	}
-}
-
 /// Saves the last run's HTML report to the Downloads folder and returns its path.
 #[tauri::command]
 async fn save_report(handle: AppHandle, app: State<'_, App>) -> Result<String, String> {
@@ -155,8 +134,6 @@ pub fn run() {
 			catalog,
 			send_request,
 			run_checks,
-			load_burst,
-			load_latency,
 			save_report
 		])
 		.run(tauri::generate_context!())

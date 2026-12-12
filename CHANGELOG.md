@@ -1,11 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- SAFE-15: a burst of requests must be rate limited and the wallet must recover. Off by default;
-  turn it on with `--with-flood`.
-- Desktop app: an Advanced screen with a rate limit test and response times.
-
 ## 0.1.0
 
 First release.

@@ -7,7 +7,6 @@ use std::time::{Duration, Instant};
 use nostr::nips::nip47::NostrWalletConnectUri;
 use nwc_check::check::{Outcome, Summary};
 use nwc_check::checks::{self, Context, Payments, Selection};
-use nwc_check::loadtest;
 use nwc_check::report::Report;
 use nwc_check::request::{self, Options};
 use nwc_check::wallet::{Encryption, Request, Scheme, Wallet};
@@ -57,8 +56,6 @@ pub struct RequestOutput {
 pub struct RunInput {
 	pub only: Vec<String>,
 	pub strict: bool,
-	/// Lets SAFE-15 send its burst.
-	pub flood: bool,
 	pub payments: Option<PaymentsInput>,
 }
 
@@ -70,12 +67,6 @@ pub struct PaymentsInput {
 	pub amount_sats: u64,
 	pub max_sats: u64,
 	pub budget_sats: Option<u64>,
-}
-
-#[derive(Deserialize)]
-pub struct LoadInput {
-	pub method: String,
-	pub count: usize,
 }
 
 #[derive(Serialize)]
@@ -259,9 +250,6 @@ impl Session {
 			Some(payments) => ctx.with_payments(payments),
 			None => ctx.block_payments("spending is off"),
 		};
-		if input.flood {
-			ctx = ctx.with_flood();
-		}
 		let payments = match &ctx.payments {
 			Ok(payments) => format!("Payments on {}", payments.network),
 			Err(reason) => format!("No payments: {reason}"),
@@ -290,34 +278,6 @@ impl Session {
 		*self.report.lock().unwrap_or_else(|e| e.into_inner()) =
 			Some(self.redactor.text(&report.to_html()));
 		Ok(RunOutput { summary, payments, ms })
-	}
-
-	pub async fn burst(&self, input: LoadInput) -> Result<loadtest::Burst, String> {
-		let encryption = self.encryption().await?;
-		loadtest::burst(&self.wallet, encryption, &input.method, input.count)
-			.await
-			.map_err(|error| error.to_string())
-	}
-
-	pub async fn latency(&self, input: LoadInput) -> Result<loadtest::Latency, String> {
-		let encryption = self.encryption().await?;
-		loadtest::latency(&self.wallet, encryption, &input.method, input.count)
-			.await
-			.map_err(|error| error.to_string())
-	}
-
-	async fn encryption(&self) -> Result<Encryption, String> {
-		let event = self
-			.wallet
-			.info_event()
-			.await
-			.map_err(|error| format!("Failed to read the wallet's info event: {error}"))?;
-		let nip44 = event
-			.as_ref()
-			.and_then(|event| event.tags.iter().find(|tag| tag.kind() == "encryption"))
-			.and_then(|tag| tag.content())
-			.is_some_and(|names| names.split_whitespace().any(|n| n == Scheme::Nip44.as_str()));
-		Ok(if nip44 { Encryption::Tagged(Scheme::Nip44) } else { Encryption::Untagged })
 	}
 
 	pub fn report(&self) -> Option<String> {

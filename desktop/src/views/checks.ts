@@ -105,7 +105,6 @@ export function checksView(catalog: CatalogSection[], setBusy: (busy: boolean) =
     }
   });
 
-  const flood = toggle("Rate limit check (SAFE-15)", "sends a burst of 60 requests");
   const strict = toggle("Strict report", "count warnings as failures");
 
   const record = (outcome: Outcome) => {
@@ -141,7 +140,6 @@ export function checksView(catalog: CatalogSection[], setBusy: (busy: boolean) =
     const input: RunInput = {
       only: selected(),
       strict: strict.input.checked,
-      flood: flood.input.checked,
       payments: pay.input.checked
         ? {
             lnd_url: url.value.trim(),
@@ -212,12 +210,11 @@ export function checksView(catalog: CatalogSection[], setBusy: (busy: boolean) =
     h(
       "details",
       { className: "card" },
-      h("summary", {}, "Options: payment checks, read-only connection, load test, report"),
+      h("summary", {}, "Options: payment checks, read-only connection, report"),
       pay.row,
       lnd,
       field("Read-only connection", h("div", { className: "actions" }, readonly, add)),
       added,
-      flood.row,
       strict.row,
     ),
     summary,

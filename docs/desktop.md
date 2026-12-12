@@ -29,8 +29,7 @@ builds the installers and creates a draft release; check them, then publish it.
 | Connect | One hidden input for the connection string, with progress and Cancel |
 | Overview | Network, methods, encryption, relays and the get_info reply |
 | Requests | Pick a method, edit params, add edge cases, read the decrypted reply |
-| Checks | Run all or selected checks, including the SAFE-15 load test, and save an HTML report |
-| Advanced | Rate limit burst and response time, with read-only methods only |
+| Checks | Run all or selected checks, filter problems, save an HTML report |
 | Logs | Everything sent and received in this session |
 
 ## Keeping the connection string safe

@@ -56,29 +56,9 @@ export interface Progress {
   outcomes: Outcome[];
 }
 
-export interface LoadInput {
-  method: string;
-  count: number;
-}
-
-export interface Burst {
-  tally: { sent: number; answered: number; limited: number; silent: number; rejected: number };
-  ms: number;
-  stalled: string | null;
-}
-
-export interface Latency {
-  samples: (number | null)[];
-  min: number | null;
-  median: number | null;
-  p95: number | null;
-  max: number | null;
-}
-
 export interface RunInput {
   only: string[];
   strict: boolean;
-  flood: boolean;
   payments: {
     lnd_url: string;
     lnd_macaroon: string;
@@ -104,8 +84,6 @@ export const api = {
   catalog: () => invoke<CatalogSection[]>("catalog"),
   sendRequest: (input: RequestInput) => invoke<RequestOutput>("send_request", { input }),
   runChecks: (input: RunInput) => invoke<RunOutput>("run_checks", { input }),
-  burst: (input: LoadInput) => invoke<Burst>("load_burst", { input }),
-  latency: (input: LoadInput) => invoke<Latency>("load_latency", { input }),
   saveReport: () => invoke<string>("save_report"),
   onProgress: (handle: (progress: Progress) => void) =>
     listen<Progress>("check-progress", (event) => handle(event.payload)),

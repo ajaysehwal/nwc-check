@@ -1,6 +1,5 @@
 import { api, type WalletInfo } from "./api";
 import { h, icon, logo } from "./dom";
-import { advancedView } from "./views/advanced";
 import { checksView } from "./views/checks";
 import { connectView } from "./views/connect";
 import { logsView } from "./views/logs";
@@ -23,12 +22,10 @@ async function workspace(info: WalletInfo) {
     location.reload();
   });
 
-  const setBusy = (busy: boolean) => (disconnect.disabled = busy);
   const views: Record<string, HTMLElement> = {
     Overview: overviewView(info, (tab) => open(tab)),
     Requests: requestsView(info),
-    Checks: checksView(await api.catalog(), setBusy),
-    Advanced: advancedView(info, setBusy),
+    Checks: checksView(await api.catalog(), (busy) => (disconnect.disabled = busy)),
     Logs: logsView(),
   };
   const tabs = Object.keys(views).map((name) =>
