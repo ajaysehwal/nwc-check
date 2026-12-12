@@ -56,9 +56,13 @@ pub struct RequestArgs {
 	#[arg(long)]
 	pub unknown_client: bool,
 
-	/// Allow pay_invoice, pay_keysend and the multi_pay methods. They never run on mainnet
+	/// Allow pay_invoice, pay_keysend and the multi_pay methods
 	#[arg(long)]
 	pub allow_spend: bool,
+
+	/// Also allow paying on mainnet. This spends real bitcoin
+	#[arg(long, requires = "allow_spend")]
+	pub allow_mainnet: bool,
 
 	/// Most sats the request may pay (default 100)
 	#[arg(long, value_name = "SATS", default_value_t = 100)]
@@ -143,9 +147,14 @@ pub struct CounterpartyArgs {
 	#[arg(long, value_name = "PATH")]
 	pub lnd_cert: Option<PathBuf>,
 
-	/// Allow checks that move funds. They never run on mainnet
+	/// Allow checks that move funds. Mainnet also needs --allow-mainnet
 	#[arg(long)]
 	pub allow_spend: bool,
+
+	/// Also run payment checks on mainnet. This spends real bitcoin; it can't be set in the
+	/// settings file
+	#[arg(long)]
+	pub allow_mainnet: bool,
 
 	/// Amount for each test payment (default 10)
 	#[arg(long, value_name = "SATS")]

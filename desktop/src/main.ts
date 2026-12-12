@@ -27,7 +27,7 @@ async function workspace(info: WalletInfo) {
   const views: Record<string, HTMLElement> = {
     Overview: overviewView(info, (tab) => open(tab)),
     Requests: requestsView(info),
-    Checks: checksView(await api.catalog(), setBusy),
+    Checks: checksView(await api.catalog(), info.network, setBusy),
     Advanced: advancedView(info, setBusy),
     Logs: logsView(),
   };

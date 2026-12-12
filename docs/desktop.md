@@ -40,7 +40,8 @@ builds the installers and creates a draft release; check them, then publish it.
 - Everything returned to the page, including reports, has connection secrets removed.
 - The page has a strict content security policy, loads nothing remote, renders wallet data as
   text only, and may call nothing but the app's own commands.
-- Spending is off by default, chosen per request or run, limited in sats and refused on mainnet.
+- Spending is off by default, chosen per request or run and limited in sats. On mainnet, or when
+  the wallet doesn't report its network, it needs a second confirmation every time.
 
 This lowers risk; it can't remove it. Software on your computer that reads the clipboard or
 memory can still get the string, and the network is what the wallet reports. Use a test

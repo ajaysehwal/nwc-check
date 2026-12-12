@@ -20,6 +20,7 @@ export interface RequestInput {
   stale: boolean;
   unknown_client: boolean;
   allow_spend: boolean;
+  allow_mainnet: boolean;
   max_sats: number;
 }
 
@@ -86,6 +87,7 @@ export interface RunInput {
     amount_sats: number;
     max_sats: number;
     budget_sats: number | null;
+    allow_mainnet: boolean;
   } | null;
 }
 

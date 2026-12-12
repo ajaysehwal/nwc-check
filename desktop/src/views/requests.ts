@@ -1,5 +1,5 @@
 import { api, type RequestOutput, type WalletInfo } from "../api";
-import { field, h, json, page, toggle } from "../dom";
+import { field, h, json, page, realFunds, toggle } from "../dom";
 import { log } from "../log";
 
 const TEMPLATES: Record<string, unknown> = {
@@ -32,9 +32,10 @@ export function requestsView(info: WalletInfo) {
   const expired = toggle("Expired", "expiration tag a minute ago (SAFE-01)");
   const stale = toggle("Stale", "signed an hour ago (SAFE-06)");
   const unknown = toggle("Unknown client", "signed with a new key (ERR-02)");
-  const spend = toggle("Allow this payment", "moves funds; refused on mainnet");
+  const spend = toggle("Allow this payment", "moves funds");
+  const mainnet = realFunds(info.network);
   const max = h("input", { type: "number", min: "1", value: "100" });
-  const money = h("div", { className: "warning", hidden: true }, spend.row, field("Limit (sats)", max));
+  const money = h("div", { className: "warning", hidden: true }, spend.row, field("Limit (sats)", max), mainnet.box);
   const send = h("button", { type: "submit", className: "primary" }, "Send get_info");
   const result = h(
     "div",
@@ -60,7 +61,7 @@ export function requestsView(info: WalletInfo) {
     chips.forEach((chip) => chip.classList.toggle("active", chip.textContent === name));
     params.value = JSON.stringify(TEMPLATES[name] ?? {}, null, 2);
     money.hidden = !spends(name);
-    spend.input.checked = false;
+    spend.input.checked = mainnet.input.checked = false;
     send.textContent = `Send ${name}`;
   }
   names.forEach((name, i) => chips[i].classList.toggle("unlisted", !info.methods.includes(name)));
@@ -105,6 +106,7 @@ export function requestsView(info: WalletInfo) {
         stale: stale.input.checked,
         unknown_client: unknown.input.checked,
         allow_spend: spend.input.checked,
+        allow_mainnet: mainnet.input.checked,
         max_sats: Number(max.value) || 0,
       });
       show(name, output);
@@ -116,7 +118,7 @@ export function requestsView(info: WalletInfo) {
       send.disabled = false;
       send.textContent = `Send ${method}`;
       // Spending has to be chosen again for every request.
-      spend.input.checked = false;
+      spend.input.checked = mainnet.input.checked = false;
     }
   };
 

@@ -33,6 +33,7 @@ pub struct Payments {
 	pub network: String,
 	pub amount_msat: u64,
 	pub wallet_budget_msat: Option<u64>,
+	allow_mainnet: bool,
 	remaining_msat: Mutex<u64>,
 }
 
@@ -48,6 +49,7 @@ impl Payments {
 			network,
 			amount_msat,
 			wallet_budget_msat: None,
+			allow_mainnet: false,
 			remaining_msat: Mutex::new(max_msat),
 		}
 	}
@@ -64,6 +66,12 @@ impl Payments {
 		node.check_access().await.context("the counterparty LND node can't be used")?;
 		let info = node.info().await.context("failed to query the counterparty LND node")?;
 		Ok(Self::new(Box::new(node), info.network, amount_sats * 1000, max_sats * 1000))
+	}
+
+	/// Lets payment checks run on mainnet, where they move real funds.
+	pub fn with_mainnet(mut self, allow: bool) -> Self {
+		self.allow_mainnet = allow;
+		self
 	}
 
 	pub fn with_wallet_budget(mut self, budget_msat: Option<u64>) -> Self {
@@ -178,9 +186,15 @@ impl Context {
 
 	pub fn with_payments(mut self, payments: Payments) -> Self {
 		self.payments = match self.network() {
-			None => Err("the wallet didn't report its network".to_owned()),
-			Some("mainnet") => Err("the wallet is on mainnet".to_owned()),
-			_ if payments.network == "mainnet" => Err("the counterparty is on mainnet".to_owned()),
+			None if !payments.allow_mainnet => {
+				Err("the wallet didn't report its network".to_owned())
+			}
+			Some("mainnet") if !payments.allow_mainnet => {
+				Err("the wallet is on mainnet and mainnet payments aren't allowed".to_owned())
+			}
+			_ if payments.network == "mainnet" && !payments.allow_mainnet => {
+				Err("the counterparty is on mainnet and mainnet payments aren't allowed".to_owned())
+			}
 			Some(network) if network != payments.network => Err(format!(
 				"the wallet is on {network} but the counterparty is on {}",
 				payments.network

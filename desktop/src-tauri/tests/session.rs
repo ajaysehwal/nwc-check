@@ -16,6 +16,7 @@ fn request(method: &str, params: &str) -> RequestInput {
 		stale: false,
 		unknown_client: false,
 		allow_spend: false,
+		allow_mainnet: false,
 		max_sats: 100,
 	}
 }
@@ -75,4 +76,24 @@ async fn load_tests_count_rate_limited_replies() {
 
 	let refused = session.burst(input("pay_invoice", 2)).await;
 	assert!(refused.is_err_and(|error| error.contains("read-only")));
+}
+
+#[tokio::test]
+async fn mainnet_spending_needs_its_own_opt_in() {
+	let relay = MockRelay::run().await.unwrap();
+	let network = MockNetwork::new("mainnet");
+	let connections = MockWallet::start(&relay, Bugs::default(), network.clone(), None).await;
+	let (session, _) = Session::connect(&connections.uri.to_string(), |_| {}).await.unwrap();
+	let pubkey = "02".repeat(33);
+	let params = format!(r#"{{"amount":1000,"pubkey":"{pubkey}"}}"#);
+	let mut input = request("pay_keysend", &params);
+	input.allow_spend = true;
+
+	let refused = session.request(input).await;
+	assert!(refused.is_err_and(|error| error.contains("mainnet opt-in")));
+
+	let mut input = request("pay_keysend", &params);
+	input.allow_spend = true;
+	input.allow_mainnet = true;
+	assert!(session.request(input).await.is_ok());
 }

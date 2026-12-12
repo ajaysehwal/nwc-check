@@ -1,10 +1,14 @@
 import { api, type CatalogSection, type Outcome, type RunInput, type Status } from "../api";
-import { field, h, page, secretInput, toggle } from "../dom";
+import { field, h, page, realFunds, secretInput, toggle } from "../dom";
 import { log } from "../log";
 
 const LABEL: Record<Status, string> = { pass: "Pass", warn: "Warning", fail: "Fail", skip: "Skipped" };
 
-export function checksView(catalog: CatalogSection[], setBusy: (busy: boolean) => void) {
+export function checksView(
+  catalog: CatalogSection[],
+  network: string | null,
+  setBusy: (busy: boolean) => void,
+) {
   const boxes = new Map<string, HTMLInputElement>();
   const rows = new Map<string, HTMLElement>();
   const total = catalog.reduce((sum, group) => sum + group.checks.length, 0);
@@ -79,9 +83,13 @@ export function checksView(catalog: CatalogSection[], setBusy: (busy: boolean) =
   const amount = h("input", { type: "number", min: "1", value: "10" });
   const max = h("input", { type: "number", min: "1", value: "100" });
   const budget = h("input", { type: "number", min: "0", placeholder: "Optional" });
+  const mainnet = realFunds(network);
+  mainnet.box.append(
+    h("p", { className: "hint" }, "Safety checks try to make the wallet pay twice or over budget. A wallet with that bug can lose more than the limit."),
+  );
   const lnd = h(
     "div",
-    { className: "grid", hidden: true },
+    { className: "grid" },
     field("LND REST URL", url),
     field("Macaroon file", macaroon),
     field("TLS certificate", cert),
@@ -89,7 +97,8 @@ export function checksView(catalog: CatalogSection[], setBusy: (busy: boolean) =
     field("Sats limit per run", max),
     field("Connection budget (sats)", budget, "For wallets without get_budget."),
   );
-  pay.input.addEventListener("change", () => (lnd.hidden = !pay.input.checked));
+  const payments = h("div", { hidden: true }, lnd, mainnet.box);
+  pay.input.addEventListener("change", () => (payments.hidden = !pay.input.checked));
 
   const readonly = secretInput("Connection without pay_invoice");
   const added = h("span", { className: "hint" }, "Same wallet, no payment permission. Used by SAFE-05.");
@@ -150,6 +159,7 @@ export function checksView(catalog: CatalogSection[], setBusy: (busy: boolean) =
             amount_sats: Number(amount.value) || 0,
             max_sats: Number(max.value) || 0,
             budget_sats: budget.value ? Number(budget.value) : null,
+            allow_mainnet: mainnet.input.checked,
           }
         : null,
     };
@@ -178,6 +188,8 @@ export function checksView(catalog: CatalogSection[], setBusy: (busy: boolean) =
       log("error", String(reason));
     } finally {
       bar.hidden = true;
+      // Real funds have to be allowed again for every run.
+      mainnet.input.checked = false;
       setBusy(false);
       count();
     }
@@ -214,7 +226,7 @@ export function checksView(catalog: CatalogSection[], setBusy: (busy: boolean) =
       { className: "card" },
       h("summary", {}, "Options: payment checks, read-only connection, load test, report"),
       pay.row,
-      lnd,
+      payments,
       field("Read-only connection", h("div", { className: "actions" }, readonly, add)),
       added,
       flood.row,

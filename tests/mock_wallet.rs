@@ -25,6 +25,7 @@ struct Run {
 	max_sats: u64,
 	budget_sats: Option<u64>,
 	only: &'static [&'static str],
+	allow_mainnet: bool,
 	flood: bool,
 	/// Keep the relay's default limit of 60 events a minute, even for a flood.
 	strict_relay: bool,
@@ -40,6 +41,7 @@ impl Default for Run {
 			max_sats: 1000,
 			budget_sats: Some(100),
 			only: &[],
+			allow_mainnet: false,
 			flood: false,
 			strict_relay: false,
 		}
@@ -75,7 +77,7 @@ impl Run {
 				broke: self.broke_counterparty,
 			});
 			let payments = Payments::new(node, self.chain.to_owned(), 10_000, self.max_sats * 1000);
-			ctx = ctx.with_payments(payments);
+			ctx = ctx.with_payments(payments.with_mainnet(self.allow_mainnet));
 		}
 		(checks::run(&ctx).await, network)
 	}
@@ -296,4 +298,12 @@ async fn flood_blocked_by_the_relay_is_skipped() {
 	let outcome = outcomes.into_iter().find(|outcome| outcome.id == "SAFE-15").unwrap();
 	assert_eq!(outcome.status, Status::Skip);
 	assert!(outcome.detail.contains("relays turned away"), "{}", outcome.detail);
+}
+
+#[tokio::test]
+async fn mainnet_opt_in_runs_payment_checks_within_the_limit() {
+	let run = Run { chain: "mainnet", allow_mainnet: true, only: &["PAY-02"], ..Run::default() };
+	let (outcomes, network) = run.checks().await;
+	assert_eq!(status(&outcomes, "PAY-02"), Status::Pass);
+	assert_eq!(network.moved_msat(), 10_000);
 }
