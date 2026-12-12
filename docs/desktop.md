@@ -18,7 +18,8 @@ string for a local one (`-- --buggy` makes checks fail).
 
 ## Release
 
-Push a tag named `desktop-v<version>`, matching `version` in `src-tauri/tauri.conf.json`. CI
+Add the version to `CHANGELOG.md`, then push a tag named `v<version>`, matching the versions in
+`Cargo.toml` and `desktop/src-tauri/tauri.conf.json`. CI
 builds the installers and creates a draft release; check them, then publish it.
 
 ## Screens

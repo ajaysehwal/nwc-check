@@ -1,10 +1,10 @@
-name: Desktop
+name: Release
 
-# Builds the installers on pull requests that touch the app. A desktop-v* tag also collects them
+# Builds the installers on pull requests that touch the app. A v* tag also collects them
 # into a draft release, which someone has to publish.
 on:
   push:
-    tags: ["desktop-v*"]
+    tags: ["v*"]
   pull_request:
     paths: ["desktop/**", "src/**", ".github/workflows/desktop.yml"]
 
@@ -61,12 +61,13 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: installers
@@ -81,6 +82,9 @@ jobs:
             cp "$file" "release/${name// /.}"
           done
           (cd release && sha256sum -- * > ../SHA256SUMS)
+          version=${GITHUB_REF_NAME#v}
+          awk -v title="## $version" '$0 == title {found=1; next} /^## / {found=0} found' CHANGELOG.md > notes.md
+          test -s notes.md
           gh release create "$GITHUB_REF_NAME" release/* SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "NWC Check ${GITHUB_REF_NAME#desktop-v}" --generate-notes
+            --title "NWC Check $version" --notes-file notes.md
