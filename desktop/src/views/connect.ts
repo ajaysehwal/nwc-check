@@ -10,7 +10,7 @@ const STEPS: [string, string][] = [
 
 const SAFETY: [Parameters<typeof icon>[0], string, string][] = [
   ["lock", "Stays on this computer", "Held in memory only. Never saved, logged or shown again."],
-  ["shield", "Spending is off", "You turn it on per test, and it's refused on mainnet."],
+  ["shield", "Spending is off", "You turn it on per test. Real bitcoin needs a second confirmation."],
   ["trash", "Use a test connection", "Give it a small budget and delete it when you're done."],
 ];
 

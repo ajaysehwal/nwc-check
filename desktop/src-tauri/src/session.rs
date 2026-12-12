@@ -39,6 +39,7 @@ pub struct RequestInput {
 	pub stale: bool,
 	pub unknown_client: bool,
 	pub allow_spend: bool,
+	pub allow_mainnet: bool,
 	pub max_sats: u64,
 }
 
@@ -70,6 +71,7 @@ pub struct PaymentsInput {
 	pub amount_sats: u64,
 	pub max_sats: u64,
 	pub budget_sats: Option<u64>,
+	pub allow_mainnet: bool,
 }
 
 #[derive(Deserialize)]
@@ -205,6 +207,7 @@ impl Session {
 			stale: input.stale,
 			unknown_client: input.unknown_client,
 			allow_spend: input.allow_spend,
+			allow_mainnet: input.allow_mainnet,
 			max_sats: input.max_sats,
 		};
 		let sent =
@@ -242,7 +245,8 @@ impl Session {
 				)
 				.await
 				.map_err(|error| format!("{error:#}"))?
-				.with_wallet_budget(lnd.budget_sats.map(|sats| sats.saturating_mul(1000))),
+				.with_wallet_budget(lnd.budget_sats.map(|sats| sats.saturating_mul(1000)))
+				.with_mainnet(lnd.allow_mainnet),
 			),
 			None => None,
 		};
@@ -263,6 +267,9 @@ impl Session {
 			ctx = ctx.with_flood();
 		}
 		let payments = match &ctx.payments {
+			Ok(payments) if payments.network == "mainnet" => {
+				"Payments on MAINNET with real funds".to_owned()
+			}
 			Ok(payments) => format!("Payments on {}", payments.network),
 			Err(reason) => format!("No payments: {reason}"),
 		};
