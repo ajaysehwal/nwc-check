@@ -42,6 +42,8 @@ A run has three stages:
 
 To add a check, declare it with `Check::new` in the module for its section, add it to that module's `CHECKS` list and return its outcome from the module's `run` function. Then add a mock wallet bug that the check must catch, and list the check in [docs/checks.md](docs/checks.md).
 
+The desktop app lives in `desktop/` as its own Cargo workspace. Its layout is in [docs/desktop.md](docs/desktop.md#layout).
+
 ## Tests
 
 ```sh
@@ -51,3 +53,17 @@ cargo fmt --check
 ```
 
 The tests run every check against the mock wallet service (`tests/support`), once behaving correctly and once with deliberate bugs that the checks must catch.
+
+To try the CLI or the app without a real wallet, run the mock wallet and use the connection string it prints:
+
+```sh
+cargo run --example mock_wallet            # behaves correctly
+cargo run --example mock_wallet -- --buggy # has deliberate bugs
+```
+
+For desktop changes, also run these in `desktop/`:
+
+```sh
+npm install && npm run build
+cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings
+```
