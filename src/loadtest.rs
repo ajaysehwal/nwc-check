@@ -1,4 +1,4 @@
-//! Load tests with read-only methods, small enough that nwc-check never becomes the attack.
+//! Load tests with read-only methods and capped sizes, so nwc-check stays a test, not an attack.
 
 use std::time::{Duration, Instant};
 
@@ -9,7 +9,7 @@ use crate::wallet::{Encryption, Request, Wallet, WalletError};
 
 /// Methods that only read, so repeating them changes nothing.
 pub const METHODS: [&str; 4] = ["get_info", "get_balance", "get_budget", "list_transactions"];
-pub const MAX_BURST: usize = 200;
+pub const MAX_BURST: usize = 1000;
 pub const MAX_SAMPLES: usize = 50;
 const RECOVERY: Duration = Duration::from_secs(5);
 

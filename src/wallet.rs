@@ -14,6 +14,9 @@ use serde_json::{Value, json};
 
 use crate::evidence::{self, Exchange};
 
+/// The client loses relay acknowledgements when too many publishes wait at once.
+const IN_FLIGHT: usize = 50;
+
 type Responses =
 	Pin<Box<dyn Stream<Item = (RelayUrl, Result<Event, nostr_sdk::error::Error>)> + Send>>;
 
@@ -271,7 +274,9 @@ impl Wallet {
 		let ids: Vec<EventId> = signed.iter().flatten().map(|signed| signed.event.id).collect();
 		let filter =
 			Filter::new().kind(Kind::WalletConnectResponse).author(self.uri.public_key).events(ids);
-		let window = self.timeout * 3;
+		// A large burst takes a wallet a while to work through.
+		let count = u32::try_from(signed.len()).unwrap_or(u32::MAX);
+		let window = self.timeout * 3 + Duration::from_millis(100).saturating_mul(count);
 		let mut replies = match self
 			.client
 			.stream_events(filter)
@@ -286,19 +291,23 @@ impl Wallet {
 			}
 		};
 
-		let published = futures::future::join_all(signed.iter().map(|signed| async move {
-			match signed {
-				Ok(signed) => self.publish(signed).await,
-				Err(error) => Err(WalletError::Relay(error.to_string())),
-			}
-		}))
-		.await;
+		let publishing: Vec<_> = signed
+			.iter()
+			.map(|signed| async move {
+				match signed {
+					Ok(signed) => self.publish(signed).await,
+					Err(error) => Err(WalletError::Relay(error.to_string())),
+				}
+			})
+			.collect();
+		let published: Vec<_> =
+			futures::stream::iter(publishing).buffered(IN_FLIGHT).collect().await;
 		let mut results: Vec<Option<Result<Reply, WalletError>>> =
 			published.into_iter().map(|published| published.err().map(Err)).collect();
 
-		let deadline = tokio::time::Instant::now() + self.timeout;
 		while results.iter().any(Option::is_none) {
-			let response = match tokio::time::timeout_at(deadline, replies.next()).await {
+			// Gives up once replies stop arriving, not after a fixed time.
+			let response = match tokio::time::timeout(self.timeout, replies.next()).await {
 				Ok(Some((_, Ok(response)))) => response,
 				Ok(Some(_)) => continue,
 				Ok(None) | Err(_) => break,

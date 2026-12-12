@@ -5,7 +5,8 @@ use std::time::Duration;
 use nostr_sdk::prelude::{LocalRelayBuilder, RateLimit};
 use nwc_check::check::{Outcome, Status};
 use nwc_check::checks::{self, Context, Payments, Selection};
-use nwc_check::wallet::Wallet;
+use nwc_check::loadtest;
+use nwc_check::wallet::{Encryption, Scheme, Wallet};
 
 use crate::support::{Bugs, MockCounterparty, MockNetwork, MockWallet};
 
@@ -296,4 +297,20 @@ async fn flood_blocked_by_the_relay_is_skipped() {
 	let outcome = outcomes.into_iter().find(|outcome| outcome.id == "SAFE-15").unwrap();
 	assert_eq!(outcome.status, Status::Skip);
 	assert!(outcome.detail.contains("relays turned away"), "{}", outcome.detail);
+}
+
+#[tokio::test]
+async fn the_largest_burst_gets_every_reply() {
+	let limit = RateLimit { max_reqs: 500, notes_per_minute: 10_000 };
+	let relay = LocalRelayBuilder::default().rate_limit(limit).build();
+	relay.run().await.unwrap();
+	// Without a rate limit the wallet has to encrypt an answer to all of them.
+	let bugs = Bugs { no_rate_limit: true, ..Bugs::default() };
+	let connections = MockWallet::start(&relay, bugs, MockNetwork::default(), None).await;
+	let wallet = Wallet::connect(connections.uri, Duration::from_secs(3)).await.unwrap();
+
+	let encryption = Encryption::Tagged(Scheme::Nip44);
+	let burst =
+		loadtest::burst(&wallet, encryption, "get_info", loadtest::MAX_BURST).await.unwrap();
+	assert_eq!(burst.tally.answered, loadtest::MAX_BURST, "{burst:?}");
 }

@@ -153,9 +153,9 @@ export function advancedView(info: WalletInfo, setBusy: (busy: boolean) => void)
     "Load tests. They only send read-only methods, so nothing is paid or created.",
     tool(
       "Rate limit",
-      "Sends the requests all at once, then checks the wallet still answers 5 seconds later.",
+      "Sends the requests back to back, then checks the wallet still answers 5 seconds later. Large bursts take a while.",
       "Send burst",
-      { value: 60, max: 200 },
+      { value: 60, max: 1000 },
       true,
       async (method, count) => {
         const burst = await api.burst({ method, count });
