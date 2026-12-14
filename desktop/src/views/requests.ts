@@ -32,10 +32,7 @@ export function requestsView(info: WalletInfo) {
   const expired = toggle("Expired", "expiration tag a minute ago (SAFE-01)");
   const stale = toggle("Stale", "signed an hour ago (SAFE-06)");
   const unknown = toggle("Unknown client", "signed with a new key (ERR-02)");
-  const spend = toggle("Allow this payment", "moves funds");
   const mainnet = realFunds(info.network);
-  const max = h("input", { type: "number", min: "1", value: "100" });
-  const money = h("div", { className: "warning", hidden: true }, spend.row, field("Limit (sats)", max), mainnet.box);
   const send = h("button", { type: "submit", className: "primary" }, "Send get_info");
   const result = h(
     "div",
@@ -60,8 +57,8 @@ export function requestsView(info: WalletInfo) {
     method = name;
     chips.forEach((chip) => chip.classList.toggle("active", chip.textContent === name));
     params.value = JSON.stringify(TEMPLATES[name] ?? {}, null, 2);
-    money.hidden = !spends(name);
-    spend.input.checked = mainnet.input.checked = false;
+    mainnet.box.hidden = !mainnet.needed || !spends(name);
+    mainnet.input.checked = false;
     send.textContent = `Send ${name}`;
   }
   names.forEach((name, i) => chips[i].classList.toggle("unlisted", !info.methods.includes(name)));
@@ -105,9 +102,7 @@ export function requestsView(info: WalletInfo) {
         expired: expired.input.checked,
         stale: stale.input.checked,
         unknown_client: unknown.input.checked,
-        allow_spend: spend.input.checked,
         allow_mainnet: mainnet.input.checked,
-        max_sats: Number(max.value) || 0,
       });
       show(name, output);
       log(output.error ? "error" : output.body?.error ? "warn" : "ok", `${name} (${output.ms} ms)`, output);
@@ -117,8 +112,8 @@ export function requestsView(info: WalletInfo) {
     } finally {
       send.disabled = false;
       send.textContent = `Send ${method}`;
-      // Spending has to be chosen again for every request.
-      spend.input.checked = mainnet.input.checked = false;
+      // Mainnet has to be allowed again for every payment.
+      mainnet.input.checked = false;
     }
   };
 
@@ -133,7 +128,7 @@ export function requestsView(info: WalletInfo) {
         "form",
         { className: "card", onsubmit: submit },
         field("Params (JSON)", params),
-        money,
+        mainnet.box,
         h(
           "details",
           {},

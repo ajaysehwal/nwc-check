@@ -15,9 +15,7 @@ fn request(method: &str, params: &str) -> RequestInput {
 		expired: false,
 		stale: false,
 		unknown_client: false,
-		allow_spend: false,
 		allow_mainnet: false,
-		max_sats: 100,
 	}
 }
 
@@ -46,9 +44,6 @@ async fn a_session_never_returns_the_secret() {
 	assert_eq!(sections, 1);
 	assert!(run.summary.passed > 0);
 	assert!(!seen.contains(&secret) && !seen.contains("secret="), "secret leaked");
-
-	let refused = session.request(request("pay_keysend", r#"{"amount":1000}"#)).await;
-	assert!(refused.is_err_and(|error| error.contains("spending is off")));
 }
 
 #[tokio::test]
@@ -86,14 +81,23 @@ async fn mainnet_spending_needs_its_own_opt_in() {
 	let (session, _) = Session::connect(&connections.uri.to_string(), |_| {}).await.unwrap();
 	let pubkey = "02".repeat(33);
 	let params = format!(r#"{{"amount":1000,"pubkey":"{pubkey}"}}"#);
-	let mut input = request("pay_keysend", &params);
-	input.allow_spend = true;
-
-	let refused = session.request(input).await;
+	let refused = session.request(request("pay_keysend", &params)).await;
 	assert!(refused.is_err_and(|error| error.contains("mainnet opt-in")));
 
 	let mut input = request("pay_keysend", &params);
-	input.allow_spend = true;
 	input.allow_mainnet = true;
 	assert!(session.request(input).await.is_ok());
+}
+
+#[tokio::test]
+async fn test_network_payments_need_no_opt_in() {
+	let relay = MockRelay::run().await.unwrap();
+	let connections =
+		MockWallet::start(&relay, Bugs::default(), MockNetwork::new("regtest"), None).await;
+	let (session, _) = Session::connect(&connections.uri.to_string(), |_| {}).await.unwrap();
+	// Well over the limit other paths default to.
+	let params = format!(r#"{{"amount":5000000,"pubkey":"{}"}}"#, "02".repeat(33));
+
+	let sent = session.request(request("pay_keysend", &params)).await;
+	assert!(sent.is_ok(), "{:?}", sent.err());
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Desktop app: sending a payment from Requests needs no tick or sats limit on test networks, and
+  one tick on mainnet.
+
 ## 0.2.0
 
 - Desktop app: an Advanced screen that sends up to 1000 read-only requests to test rate limiting,
