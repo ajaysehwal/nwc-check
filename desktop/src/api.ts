@@ -19,9 +19,7 @@ export interface RequestInput {
   expired: boolean;
   stale: boolean;
   unknown_client: boolean;
-  allow_spend: boolean;
   allow_mainnet: boolean;
-  max_sats: number;
 }
 
 export interface RequestOutput {

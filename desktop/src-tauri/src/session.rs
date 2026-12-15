@@ -38,9 +38,7 @@ pub struct RequestInput {
 	pub expired: bool,
 	pub stale: bool,
 	pub unknown_client: bool,
-	pub allow_spend: bool,
 	pub allow_mainnet: bool,
-	pub max_sats: u64,
 }
 
 #[derive(Serialize)]
@@ -206,9 +204,10 @@ impl Session {
 			expired: input.expired,
 			stale: input.stale,
 			unknown_client: input.unknown_client,
-			allow_spend: input.allow_spend,
+			// Sending a payment by hand is the consent; only mainnet asks for more.
+			allow_spend: true,
 			allow_mainnet: input.allow_mainnet,
-			max_sats: input.max_sats,
+			max_sats: u64::MAX,
 		};
 		let sent =
 			request::send(&self.wallet, &options).await.map_err(|error| format!("{error:#}"))?;

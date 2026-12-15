@@ -45,16 +45,17 @@ export const toggle = (label: string, hint?: string) => {
   return { input, row };
 };
 
-/** The consent needed before a payment can use real bitcoin. */
+/** The one consent a payment needs, and only where it could use real bitcoin. */
 export const realFunds = (network: string | null) => {
+  const needed = network === null || network === "mainnet";
   const consent = toggle(
-    network === "mainnet" ? "Spend real bitcoin on mainnet" : "This may spend real bitcoin",
+    "Allow mainnet payment",
     network === "mainnet"
-      ? "Payments can't be undone. Keep the limit small."
-      : "The wallet didn't report its network. Payments can't be undone.",
+      ? "Real bitcoin. Payments can't be undone."
+      : "The wallet didn't report its network, so this may be real bitcoin.",
   );
-  const box = h("div", { className: "real-funds", hidden: network !== null && network !== "mainnet" }, consent.row);
-  return { input: consent.input, box };
+  const box = h("div", { className: "real-funds", hidden: !needed }, consent.row);
+  return { input: consent.input, box, needed };
 };
 
 export const secretInput = (placeholder: string) =>
