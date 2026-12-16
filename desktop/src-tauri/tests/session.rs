@@ -3,9 +3,12 @@
 mod support;
 
 use nostr_sdk::prelude::MockRelay;
-use nwc_check_desktop::session::{LoadInput, RequestInput, RunInput, Session};
+use nwc_check_desktop::session::{
+	CounterpartyInput, LoadInput, PaymentsInput, RequestInput, RunInput, Session,
+};
 
-use crate::support::{Bugs, MockNetwork, MockWallet};
+use crate::support::lnurl::AddressServer;
+use crate::support::{Bugs, MockCounterparty, MockNetwork, MockWallet};
 
 fn request(method: &str, params: &str) -> RequestInput {
 	RequestInput {
@@ -100,4 +103,31 @@ async fn test_network_payments_need_no_opt_in() {
 
 	let sent = session.request(request("pay_keysend", &params)).await;
 	assert!(sent.is_ok(), "{:?}", sent.err());
+}
+
+#[tokio::test]
+async fn payment_checks_can_pay_a_lightning_address() {
+	let relay = MockRelay::run().await.unwrap();
+	let network = MockNetwork::new("regtest");
+	let connections = MockWallet::start(&relay, Bugs::default(), network.clone(), None).await;
+	let payee = Box::new(MockCounterparty { network: network.clone(), broke: false });
+	let address = AddressServer::start(payee, "alice", 0, true).await.unwrap();
+	let (session, _) = Session::connect(&connections.uri.to_string(), |_| {}).await.unwrap();
+
+	let input = RunInput {
+		only: vec!["PAY-02".into()],
+		strict: false,
+		flood: false,
+		payments: Some(PaymentsInput {
+			counterparty: CounterpartyInput::Address { address },
+			amount_sats: 10,
+			max_sats: 100,
+			budget_sats: None,
+			allow_mainnet: false,
+		}),
+	};
+	let run = session.run_checks(input, |_| {}).await.unwrap();
+
+	assert_eq!(run.summary.passed, 1, "{}", run.payments);
+	assert_eq!(network.moved_msat(), 10_000);
 }

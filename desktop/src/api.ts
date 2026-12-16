@@ -79,9 +79,9 @@ export interface RunInput {
   strict: boolean;
   flood: boolean;
   payments: {
-    lnd_url: string;
-    lnd_macaroon: string;
-    lnd_cert: string | null;
+    counterparty:
+      | { kind: "lnd"; url: string; macaroon: string; cert: string | null }
+      | { kind: "address"; address: string };
     amount_sats: number;
     max_sats: number;
     budget_sats: number | null;
