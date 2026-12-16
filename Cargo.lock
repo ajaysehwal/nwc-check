@@ -1325,7 +1325,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nwc-check"
+name = "nwc-lab"
 version = "0.2.0"
 dependencies = [
  "anyhow",

@@ -6,7 +6,7 @@ const TEMPLATES: Record<string, unknown> = {
   get_info: {},
   get_balance: {},
   get_budget: {},
-  make_invoice: { amount: 21000, description: "nwc-check" },
+  make_invoice: { amount: 21000, description: "nwc-lab" },
   lookup_invoice: { payment_hash: "" },
   list_transactions: { limit: 5 },
   pay_invoice: { invoice: "" },

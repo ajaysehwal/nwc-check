@@ -19,9 +19,7 @@ use nostr_sdk::prelude::{
 	Client, ClientNotification, Event, EventBuilder, EventId, Filter, FinalizeEvent, Keys, Kind,
 	LocalRelay, RelayMessage, StreamExt, Tag, Timestamp,
 };
-use nwc_check::counterparty::{
-	Counterparty, Invoice, NodeInfo, PayError, from_hex, sha256, to_hex,
-};
+use nwc_lab::counterparty::{Counterparty, Invoice, NodeInfo, PayError, from_hex, sha256, to_hex};
 use serde_json::{Value, json};
 
 const FEE_MSAT: u64 = 1000;

@@ -70,11 +70,11 @@ pub(super) fn render(report: &Report) -> String {
 		out,
 		"<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
 		<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
-		<title>nwc-check report</title>\n<style>{STYLE}</style>\n</head>\n<body>\n<main>\n\
-		<h1>nwc-check report</h1>\n\
+		<title>nwc-lab report</title>\n<style>{STYLE}</style>\n</head>\n<body>\n<main>\n\
+		<h1>nwc-lab report</h1>\n\
 		<p class=\"meta\">Wallet <code>{}</code></p>\n\
 		<p class=\"meta\">Relays {}</p>\n\
-		<p class=\"meta\">{} · nwc-check {} · {} ms</p>\n\
+		<p class=\"meta\">{} · nwc-lab {} · {} ms</p>\n\
 		<p class=\"verdict {class}\">{verdict}<span>{} passed · {} warnings · {} failed · {} skipped</span>{tally}</p>\n",
 		escape(&report.wallet),
 		escape(&report.relays.join(", ")),

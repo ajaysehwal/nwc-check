@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use nwc_check::checks::Section;
+use nwc_lab::checks::Section;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::Mutex;
@@ -140,7 +140,7 @@ async fn save_report(handle: AppHandle, app: State<'_, App>) -> Result<String, S
 		.path()
 		.download_dir()
 		.map_err(|error| error.to_string())?
-		.join(format!("nwc-check-report-{seconds}.html"));
+		.join(format!("nwc-lab-report-{seconds}.html"));
 	std::fs::write(&path, report).map_err(|error| format!("Failed to save: {error}"))?;
 	Ok(path.display().to_string())
 }
@@ -160,5 +160,5 @@ pub fn run() {
 			save_report
 		])
 		.run(tauri::generate_context!())
-		.expect("failed to start NWC Check");
+		.expect("failed to start NWC Lab");
 }

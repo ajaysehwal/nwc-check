@@ -1,6 +1,6 @@
 # Findings
 
-Bugs nwc-check has found in real wallet services and NWC libraries, and where each fix stands. Each one was reported upstream before it was listed here.
+Bugs nwc-lab has found in real wallet services and NWC libraries, and where each fix stands. Each one was reported upstream before it was listed here.
 
 | Project | Check | Severity | Problem | Status |
 |---|---|---|---|---|

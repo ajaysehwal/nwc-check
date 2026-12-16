@@ -1,10 +1,10 @@
 [package]
-name = "nwc-check"
+name = "nwc-lab"
 version = "0.2.0"
 edition = "2024"
 description = "Conformance and safety checks for Nostr Wallet Connect (NIP-47) wallet services"
 license = "MIT"
-repository = "https://github.com/ajaysehwal/nwc-check"
+repository = "https://github.com/ajaysehwal/nwc-lab"
 
 [dependencies]
 anyhow = "1.0.104"

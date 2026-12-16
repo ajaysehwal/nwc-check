@@ -3,10 +3,10 @@ mod support;
 use std::time::Duration;
 
 use nostr_sdk::prelude::{LocalRelayBuilder, RateLimit};
-use nwc_check::check::{Outcome, Status};
-use nwc_check::checks::{self, Context, Payments, Selection};
-use nwc_check::counterparty::{Counterparty, LightningAddress};
-use nwc_check::wallet::Wallet;
+use nwc_lab::check::{Outcome, Status};
+use nwc_lab::checks::{self, Context, Payments, Selection};
+use nwc_lab::counterparty::{Counterparty, LightningAddress};
+use nwc_lab::wallet::Wallet;
 
 use crate::support::lnurl::AddressServer;
 use crate::support::{Bugs, MockCounterparty, MockNetwork, MockWallet};

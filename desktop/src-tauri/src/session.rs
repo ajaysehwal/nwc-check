@@ -5,19 +5,19 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use nostr::nips::nip47::NostrWalletConnectUri;
-use nwc_check::check::{Outcome, Summary};
-use nwc_check::checks::{self, Context, Payments, Selection};
-use nwc_check::loadtest;
-use nwc_check::report::Report;
-use nwc_check::request::{self, Options};
-use nwc_check::wallet::{Encryption, Request, Scheme, Wallet};
+use nwc_lab::check::{Outcome, Summary};
+use nwc_lab::checks::{self, Context, Payments, Selection};
+use nwc_lab::loadtest;
+use nwc_lab::report::Report;
+use nwc_lab::request::{self, Options};
+use nwc_lab::wallet::{Encryption, Request, Scheme, Wallet};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::redact::Redactor;
 
 const TIMEOUT: Duration = Duration::from_secs(10);
-const UNSUPPORTED_SCHEME: &str = "nwc_check_unsupported";
+const UNSUPPORTED_SCHEME: &str = "nwc_lab_unsupported";
 
 #[derive(Serialize)]
 pub struct WalletInfo {

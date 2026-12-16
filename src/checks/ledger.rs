@@ -78,7 +78,7 @@ async fn pay_once(ctx: &Context, payments: &Payments) -> Result<Paid, String> {
 	}
 	let invoice = payments
 		.node
-		.create_invoice(payments.amount_msat, "nwc-check")
+		.create_invoice(payments.amount_msat, "nwc-lab")
 		.await
 		.map_err(|error| format!("counterparty couldn't create an invoice: {error:#}"))?;
 	payments.reserve(1)?;

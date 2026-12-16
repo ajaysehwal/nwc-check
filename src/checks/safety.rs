@@ -95,7 +95,7 @@ async fn duplicate(ctx: &Context) -> Outcome {
 	if let Err(reason) = payments.reserve(2) {
 		return DUPLICATE.skip(reason);
 	}
-	let invoice = match payments.node.create_invoice(payments.amount_msat, "nwc-check").await {
+	let invoice = match payments.node.create_invoice(payments.amount_msat, "nwc-lab").await {
 		Ok(invoice) => invoice,
 		Err(error) => {
 			return DUPLICATE.skip(format!("counterparty couldn't create an invoice: {error:#}"));
@@ -154,7 +154,7 @@ async fn stale(ctx: &Context) -> Outcome {
 		Ok(payments) => payments,
 		Err(reason) => return STALE.skip(reason),
 	};
-	let invoice = match payments.node.create_invoice(payments.amount_msat, "nwc-check").await {
+	let invoice = match payments.node.create_invoice(payments.amount_msat, "nwc-lab").await {
 		Ok(invoice) => invoice,
 		Err(error) => {
 			return STALE.skip(format!("counterparty couldn't create an invoice: {error:#}"));
@@ -192,7 +192,7 @@ async fn readonly(ctx: &Context) -> Outcome {
 		Ok(payments) => payments,
 		Err(reason) => return READONLY.skip(reason),
 	};
-	let invoice = match payments.node.create_invoice(payments.amount_msat, "nwc-check").await {
+	let invoice = match payments.node.create_invoice(payments.amount_msat, "nwc-lab").await {
 		Ok(invoice) => invoice,
 		Err(error) => {
 			return READONLY.skip(format!("counterparty couldn't create an invoice: {error:#}"));
@@ -229,7 +229,7 @@ async fn amount_override(ctx: &Context) -> Outcome {
 	if !payments.node.sees_amount_received() {
 		return OVERRIDE.skip("the counterparty can't tell how much an invoice received");
 	}
-	let invoice = match payments.node.create_invoice(payments.amount_msat, "nwc-check").await {
+	let invoice = match payments.node.create_invoice(payments.amount_msat, "nwc-lab").await {
 		Ok(invoice) => invoice,
 		Err(error) => {
 			return OVERRIDE.skip(format!("counterparty couldn't create an invoice: {error:#}"));

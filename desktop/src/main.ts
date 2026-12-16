@@ -53,7 +53,7 @@ async function workspace(info: WalletInfo) {
       h(
         "nav",
         {},
-        h("strong", { className: "brand" }, logo(), "NWC Check"),
+        h("strong", { className: "brand" }, logo(), "NWC Lab"),
         ...tabs,
         h("div", { className: "spacer" }),
         h(

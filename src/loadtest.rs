@@ -1,4 +1,4 @@
-//! Load tests with read-only methods, small enough that nwc-check never becomes the attack.
+//! Load tests with read-only methods, small enough that nwc-lab never becomes the attack.
 
 use std::time::{Duration, Instant};
 

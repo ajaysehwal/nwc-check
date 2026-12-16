@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use anyhow::Context as _;
 use clap::Parser;
-use nwc_check::counterparty::{Counterparty, Lnd};
+use nwc_lab::counterparty::{Counterparty, Lnd};
 
 use crate::lnurl::AddressServer;
 
