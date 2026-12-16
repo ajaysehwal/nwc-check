@@ -1,14 +1,14 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use nwc_check::counterparty::{Counterparty, from_hex, to_hex};
+use nwc_lab::counterparty::{Counterparty, from_hex, to_hex};
 use reqwest::Url;
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 /// A Lightning address on localhost whose invoices come from `node`. It speaks just enough
-/// LNURL-pay (LUD-06, LUD-16) and LUD-21 verify for nwc-check.
+/// LNURL-pay (LUD-06, LUD-16) and LUD-21 verify for nwc-lab.
 pub struct AddressServer {
 	node: Box<dyn Counterparty>,
 	name: String,
@@ -74,7 +74,7 @@ impl AddressServer {
 				"callback": format!("{}/callback", self.base),
 				"minSendable": 1000,
 				"maxSendable": 1_000_000_000,
-				"metadata": "[[\"text/plain\",\"nwc-check\"]]",
+				"metadata": "[[\"text/plain\",\"nwc-lab\"]]",
 			});
 		}
 		if path == "/callback" {
@@ -82,7 +82,7 @@ impl AddressServer {
 			let Some(amount) = amount.and_then(|(_, value)| value.parse().ok()) else {
 				return error("no amount");
 			};
-			let invoice = match self.node.create_invoice(amount, "nwc-check").await {
+			let invoice = match self.node.create_invoice(amount, "nwc-lab").await {
 				Ok(invoice) => invoice,
 				Err(e) => return error(&format!("{e:#}")),
 			};

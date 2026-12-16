@@ -24,7 +24,7 @@ use crate::counterparty::{Counterparty, LightningAddress, Lnd};
 use crate::evidence::{Evidence, Exchange, track};
 use crate::wallet::{Encryption, Reply, Request, Scheme, Wallet, WalletError};
 
-pub const UNKNOWN_METHOD: &str = "nwc_check_unknown_method";
+pub const UNKNOWN_METHOD: &str = "nwc_lab_unknown_method";
 pub const NOT_SELECTED: &str = "not selected";
 pub const NO_COUNTERPARTY: &str = "no counterparty (see --lnd-url or --counterparty-address)";
 
@@ -124,7 +124,7 @@ impl Selection {
 				.filter(|prefix| !prefix.is_empty())
 				.map(|prefix| match catalog().iter().any(|check| check.id.starts_with(&prefix)) {
 					true => Ok(prefix),
-					false => Err(format!("no check matches {prefix} (see nwc-check list)")),
+					false => Err(format!("no check matches {prefix} (see nwc-lab list)")),
 				})
 				.collect()
 		};

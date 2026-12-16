@@ -2,7 +2,7 @@ use super::{Context, tracked};
 use crate::check::{Check, Level, Outcome, Severity, Spec};
 use crate::loadtest;
 
-/// Small enough that nwc-check never becomes the attack.
+/// Small enough that nwc-lab never becomes the attack.
 pub const BURST: usize = 60;
 
 const RATE_LIMIT: Check = Check::new(

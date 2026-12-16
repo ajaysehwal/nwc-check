@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The project is now NWC Lab, formerly nwc-check. The command is `nwc-lab`, and `nwc-check.toml`
+  still works. The desktop app installs separately, so remove "NWC Check" yourself.
 - Payment checks can pay a Lightning address instead of using an LND node:
   `--counterparty-address name@domain`, or in the desktop app.
 - Desktop app: a simpler Checks screen, with results grouped in collapsible sections.

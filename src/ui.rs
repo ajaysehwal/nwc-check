@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use console::{Style, style};
 use indicatif::{ProgressBar, ProgressStyle};
-use nwc_check::check::{Level, Outcome, Severity, Status, Summary};
-use nwc_check::checks::{self, Section};
+use nwc_lab::check::{Level, Outcome, Severity, Status, Summary};
+use nwc_lab::checks::{self, Section};
 
 pub struct Ui {
 	bar: ProgressBar,
@@ -31,7 +31,7 @@ impl Ui {
 	pub fn header(&self, wallet: &str, relays: &[String]) {
 		self.print(format!(
 			"{} {}\n\n  {}  {}\n  {}  {}\n",
-			style("nwc-check").bold(),
+			style("nwc-lab").bold(),
 			style(env!("CARGO_PKG_VERSION")).dim(),
 			style("Wallet").dim(),
 			short_key(wallet),

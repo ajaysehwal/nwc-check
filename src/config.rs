@@ -7,7 +7,10 @@ use serde::Deserialize;
 use crate::cli::{Network, RunArgs};
 use crate::polar::PolarNode;
 
-pub const DEFAULT_PATH: &str = "nwc-check.toml";
+pub const DEFAULT_PATH: &str = "nwc-lab.toml";
+/// The project was called nwc-check; its settings file and variable still work.
+const OLD_PATH: &str = "nwc-check.toml";
+const OLD_VARIABLE: &str = "NWC_CHECK_CONFIG";
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -48,10 +51,12 @@ pub struct SpendingConfig {
 
 impl Config {
 	pub fn load(explicit: Option<&Path>) -> Result<Option<(PathBuf, Self)>> {
-		let path = match explicit {
-			Some(path) => path.to_owned(),
-			None if Path::new(DEFAULT_PATH).exists() => PathBuf::from(DEFAULT_PATH),
-			None => return Ok(None),
+		let old_variable = std::env::var_os(OLD_VARIABLE).map(PathBuf::from);
+		let found = [DEFAULT_PATH, OLD_PATH].into_iter().find(|path| Path::new(path).exists());
+		let Some(path) =
+			explicit.map(Path::to_owned).or(old_variable).or_else(|| found.map(PathBuf::from))
+		else {
+			return Ok(None);
 		};
 		let text = std::fs::read_to_string(&path)
 			.with_context(|| format!("failed to read {}", path.display()))?;
@@ -167,9 +172,9 @@ pub fn template(polar: Option<&PolarNode>) -> String {
 		),
 	};
 	format!(
-		r#"# nwc-check settings. Command-line options override anything set here.
+		r#"# nwc-lab settings. Command-line options override anything set here.
 # The connection string is a secret and isn't stored here: pass it to
-# `nwc-check run` or set NWC_URI.
+# `nwc-lab run` or set NWC_URI.
 
 # Seconds to wait for each reply
 timeout = 10
@@ -222,7 +227,7 @@ mod tests {
 	use crate::cli::{Cli, Command};
 
 	fn args(extra: &[&str]) -> RunArgs {
-		let argv = ["nwc-check", "run", "nostr+walletconnect://x"].iter().chain(extra);
+		let argv = ["nwc-lab", "run", "nostr+walletconnect://x"].iter().chain(extra);
 		match Cli::try_parse_from(argv).unwrap().command {
 			Command::Run(args) => *args,
 			_ => unreachable!(),

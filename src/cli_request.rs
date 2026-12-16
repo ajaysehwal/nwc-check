@@ -2,8 +2,8 @@ use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail};
 use nostr::nips::nip47::NostrWalletConnectUri;
-use nwc_check::request::{self, Options, Sent};
-use nwc_check::wallet::{Reply, Wallet};
+use nwc_lab::request::{self, Options, Sent};
+use nwc_lab::wallet::{Reply, Wallet};
 use serde_json::{Value, json};
 
 use crate::cli::RequestArgs;

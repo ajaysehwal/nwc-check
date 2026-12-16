@@ -7,7 +7,7 @@ use crate::check::{Check, Level, Outcome, Severity, Spec};
 use crate::counterparty::{PayError, from_hex, sha256};
 use crate::wallet::{Reply, Request, WalletError};
 
-const MEMO: &str = "nwc-check";
+const MEMO: &str = "nwc-lab";
 
 const RECEIVE: Check = Check::new(
 	"PAY-01",

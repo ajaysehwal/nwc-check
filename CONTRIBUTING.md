@@ -6,7 +6,7 @@
 src/
 ├── main.rs        Entry point: runs the stages and sets the exit code
 ├── cli.rs         Command-line arguments
-├── config.rs      nwc-check.toml: loading, merging with arguments, template
+├── config.rs      nwc-lab.toml: loading, merging with arguments, template
 ├── polar.rs       Finds an LND node's URL, macaroon and cert in Polar
 ├── ui.rs          Terminal output: progress, sections, problems, summary
 ├── lib.rs

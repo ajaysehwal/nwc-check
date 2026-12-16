@@ -16,7 +16,7 @@ pub(super) fn render(report: &Report) -> String {
 	let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
 	let _ = writeln!(
 		out,
-		"<testsuites name=\"nwc-check\" tests=\"{}\" failures=\"{failures}\" skipped=\"{skipped}\" \
+		"<testsuites name=\"nwc-lab\" tests=\"{}\" failures=\"{failures}\" skipped=\"{skipped}\" \
 		time=\"{}\" timestamp=\"{}\">",
 		report.results.len(),
 		seconds(report.duration_ms.try_into().unwrap_or(u64::MAX)),
@@ -46,7 +46,7 @@ pub(super) fn render(report: &Report) -> String {
 fn testcase(out: &mut String, report: &Report, outcome: &Outcome) {
 	let _ = writeln!(
 		out,
-		"    <testcase classname=\"nwc-check.{}\" name=\"{} {}\" time=\"{}\">",
+		"    <testcase classname=\"nwc-lab.{}\" name=\"{} {}\" time=\"{}\">",
 		escape(outcome.section),
 		escape(outcome.id),
 		escape(outcome.title),

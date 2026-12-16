@@ -3,7 +3,7 @@
 mod support;
 
 use nostr_sdk::prelude::MockRelay;
-use nwc_check_desktop::session::{
+use nwc_lab_desktop::session::{
 	CounterpartyInput, LoadInput, PaymentsInput, RequestInput, RunInput, Session,
 };
 

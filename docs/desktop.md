@@ -1,4 +1,4 @@
-# NWC Check desktop app
+# NWC Lab desktop app
 
 A window over the same library the CLI uses, built with [Tauri](https://tauri.app).
 
