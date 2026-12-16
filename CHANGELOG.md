@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - The project is now NWC Lab, formerly nwc-check. The command is `nwc-lab`, and `nwc-check.toml`
   still works. The desktop app installs separately, so remove "NWC Check" yourself.

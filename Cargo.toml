@@ -1,6 +1,6 @@
 [package]
 name = "nwc-lab"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Conformance and safety checks for Nostr Wallet Connect (NIP-47) wallet services"
 license = "MIT"
