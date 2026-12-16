@@ -1,6 +1,6 @@
 [package]
 name = "nwc-lab-desktop"
-version = "0.2.0"
+version = "0.3.0"
 description = "Desktop app for nwc-lab"
 license = "MIT"
 edition = "2024"
