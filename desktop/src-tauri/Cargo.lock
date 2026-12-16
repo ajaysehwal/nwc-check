@@ -2762,7 +2762,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nwc-check"
+name = "nwc-lab"
 version = "0.2.0"
 dependencies = [
  "anyhow",
@@ -2783,7 +2783,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nwc-check-desktop"
+name = "nwc-lab-desktop"
 version = "0.2.0"
 dependencies = [
  "anyhow",
@@ -2793,7 +2793,7 @@ dependencies = [
  "lightning-invoice",
  "nostr",
  "nostr-sdk",
- "nwc-check",
+ "nwc-lab",
  "reqwest 0.12.28",
  "serde",
  "serde_json",

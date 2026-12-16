@@ -1,25 +1,25 @@
 # Command line
 
-Every `nwc-check` command and option. For a first run, see the [README](../README.md#command-line).
+Every `nwc-lab` command and option. For a first run, see the [README](../README.md#command-line).
 
 ## Run the checks
 
 ```sh
-nwc-check run "nostr+walletconnect://<wallet-pubkey>?relay=wss://...&secret=..."
+nwc-lab run "nostr+walletconnect://<wallet-pubkey>?relay=wss://...&secret=..."
 ```
 
 The connection string contains a secret. To keep it out of your shell history, pass it through `NWC_URI` instead:
 
 ```sh
 export NWC_URI="nostr+walletconnect://..."
-nwc-check run
+nwc-lab run
 ```
 
 | Option | Description |
 |---|---|
 | `--readonly-uri <URI>` | Second connection without `pay_invoice`, for SAFE-05 (or `NWC_READONLY_URI`) |
-| `--output <PATH>`, `-o` | Write the report to this file. Defaults to `nwc-check-report.html` for `html`, and to stdout for `json` and `junit` |
-| `--config <PATH>` | Settings file (default `./nwc-check.toml` when it exists) |
+| `--output <PATH>`, `-o` | Write the report to this file. Defaults to `nwc-lab-report.html` for `html`, and to stdout for `json` and `junit` |
+| `--config <PATH>` | Settings file (default `./nwc-lab.toml` when it exists) |
 | `--network <NETWORK>` | Fail if the wallet reports a different network (`mainnet`, `testnet`, `signet`, `regtest`) |
 | `--only <IDS>` | Only run checks whose ID starts with one of these prefixes, e.g. `DISC,ENC-01` |
 | `--skip <IDS>` | Leave out checks whose ID starts with one of these prefixes, e.g. `SAFE-02,SAFE-08` |
@@ -29,31 +29,31 @@ nwc-check run
 | `--with-flood` | Run SAFE-15, which sends a burst of 60 `get_info` requests to test rate limiting |
 | `--no-color` | Disable colored output (`NO_COLOR` is also respected) |
 
-`nwc-check list` prints all checks. With `--only` and `--skip`, checks that aren't selected send nothing and move no funds, so `nwc-check run --only ENC-03` takes seconds. Checks that share a request run it once: `--only PAY-03` sends the one payment PAY-02, PAY-03 and CORE-07 use, and reports only PAY-03. An ID prefix that matches no check is an error.
+`nwc-lab list` prints all checks. With `--only` and `--skip`, checks that aren't selected send nothing and move no funds, so `nwc-lab run --only ENC-03` takes seconds. Checks that share a request run it once: `--only PAY-03` sends the one payment PAY-02, PAY-03 and CORE-07 use, and reports only PAY-03. An ID prefix that matches no check is an error.
 
 To share a run, also write it as a single HTML page:
 
 ```sh
-nwc-check run --format html "nostr+walletconnect://..."
+nwc-lab run --format html "nostr+walletconnect://..."
 ```
 
-The run shows its usual progress and results, writes `nwc-check-report.html` (or the file given with `--output`), and ends with a `file://` link to open it. The page has no scripts and loads nothing from the network. It shows the verdict, each problem with its evidence and a link to the spec, and every result grouped by section.
+The run shows its usual progress and results, writes `nwc-lab-report.html` (or the file given with `--output`), and ends with a `file://` link to open it. The page has no scripts and loads nothing from the network. It shows the verdict, each problem with its evidence and a link to the spec, and every result grouped by section.
 
 For CI, `--format junit` writes JUnit XML, to stdout or to the file given with `--output`, with one test suite per section and one test case per check. Failures carry the reason, the spec link and the requests. Skips are marked as skipped. Warnings fail only with `--strict`, matching the exit code.
 
 ## Send one request
 
-`nwc-check request` sends a single NIP-47 request and prints the request and reply events, the encryption both ways, the time it took and the decrypted reply. It's the quickest way to look at one method by hand, or to confirm a bug before reporting it.
+`nwc-lab request` sends a single NIP-47 request and prints the request and reply events, the encryption both ways, the time it took and the decrypted reply. It's the quickest way to look at one method by hand, or to confirm a bug before reporting it.
 
 ```sh
 export NWC_URI="nostr+walletconnect://..."
-nwc-check request get_info
-nwc-check request make_invoice --params '{"amount":21000,"description":"test"}'
-nwc-check request get_info --encryption nip04
-nwc-check request get_info --encryption nwc_check_unsupported   # as ENC-03 does
-nwc-check request get_info --expired                            # as SAFE-01 does
-nwc-check request get_info --unknown-client                     # as ERR-02 does
-nwc-check request lookup_invoice --params '{"payment_hash":"..."}' --json | jq .result
+nwc-lab request get_info
+nwc-lab request make_invoice --params '{"amount":21000,"description":"test"}'
+nwc-lab request get_info --encryption nip04
+nwc-lab request get_info --encryption nwc_lab_unsupported   # as ENC-03 does
+nwc-lab request get_info --expired                            # as SAFE-01 does
+nwc-lab request get_info --unknown-client                     # as ERR-02 does
+nwc-lab request lookup_invoice --params '{"payment_hash":"..."}' --json | jq .result
 ```
 
 | Option | Description |
@@ -71,15 +71,15 @@ Spending methods follow the same rules as `run`: they need `--allow-spend`, they
 
 ## Settings file
 
-Instead of passing options every time, keep them in `nwc-check.toml`:
+Instead of passing options every time, keep them in `nwc-lab.toml`:
 
 ```sh
-nwc-check init                # write nwc-check.toml with every setting commented
-nwc-check init --polar alice  # fill in the counterparty from an LND node in Polar
-nwc-check run "nostr+walletconnect://..."
+nwc-lab init                # write nwc-lab.toml with every setting commented
+nwc-lab init --polar alice  # fill in the counterparty from an LND node in Polar
+nwc-lab run "nostr+walletconnect://..."
 ```
 
-`run` reads `./nwc-check.toml` when it exists, or the file given by `--config` (or `NWC_CHECK_CONFIG`). Options on the command line override the file. The connection string is never stored in it.
+`run` reads `./nwc-lab.toml` when it exists, or the file given by `--config` (or `NWC_LAB_CONFIG`). Options on the command line override the file. The connection string is never stored in it. `nwc-check.toml` and `NWC_CHECK_CONFIG`, from before the rename, still work.
 
 ```toml
 timeout = 10
@@ -104,7 +104,7 @@ Paths can be relative to the file or start with `~/`. Unknown keys are rejected,
 Payment checks need a second node you control, the counterparty. It pays an invoice from `make_invoice` and creates an invoice for the wallet to pay with `pay_invoice`. It can be an LND node, or a Lightning address.
 
 ```sh
-nwc-check run --allow-spend \
+nwc-lab run --allow-spend \
   --lnd-url https://localhost:8080 \
   --lnd-macaroon ~/.lnd/data/chain/bitcoin/regtest/admin.macaroon \
   --lnd-cert ~/.lnd/tls.cert
@@ -115,7 +115,7 @@ nwc-check run --allow-spend \
 Without a second node, give an address you own and the wallet pays it:
 
 ```sh
-nwc-check run --allow-spend --counterparty-address name@example.com
+nwc-lab run --allow-spend --counterparty-address name@example.com
 ```
 
 Invoices come from LNURL-pay, and payments are confirmed with the LUD-21 `verify` URL when the service has one. An address can't pay the wallet, so the receive checks are skipped; see [checks.md](checks.md#lightning-address-counterparty). On mainnet this also needs `--allow-mainnet`, and the sats go to whoever owns the address. In the settings file it's `[lightning_address] address`.
@@ -129,7 +129,7 @@ cargo run --example lnurl_server -- \
   --lnd-cert ~/.polar/networks/1/volumes/lnd/erin/tls.cert
 # prints bob@127.0.0.1:3000
 
-nwc-check run --allow-spend --counterparty-address bob@127.0.0.1:3000 "nostr+walletconnect://..."
+nwc-lab run --allow-spend --counterparty-address bob@127.0.0.1:3000 "nostr+walletconnect://..."
 ```
 
 Add `--no-verify` to serve the address without LUD-21 `verify` URLs, like services that don't support it.
@@ -141,7 +141,7 @@ Spending is guarded:
 - Without `--allow-spend`, no request that can move funds is sent, and the counterparty isn't contacted.
 - If the wallet or the counterparty is on mainnet, payment checks are skipped unless you add `--allow-mainnet`. That spends real bitcoin, so it can't be set in the settings file.
 - If they're on different networks, payment checks are skipped.
-- `--max-sats` limits what nwc-check asks to pay. The safety checks try to make the wallet pay twice or over budget, so a wallet with that bug can lose more.
+- `--max-sats` limits what nwc-lab asks to pay. The safety checks try to make the wallet pay twice or over budget, so a wallet with that bug can lose more.
 - Each payment is 10 sats by default (`--amount`), and all payments in a run together never move more than `--max-sats` (default 100). A payment that would go over is skipped.
 
 | Option | Description |
@@ -183,7 +183,7 @@ cargo run --example mock_wallet            # a wallet that behaves correctly
 cargo run --example mock_wallet -- --buggy # a wallet with deliberate bugs
 ```
 
-Then pass the printed connection string to `nwc-check run` in another terminal.
+Then pass the printed connection string to `nwc-lab run` in another terminal.
 
 ## Exit codes
 

@@ -79,7 +79,7 @@ export function connectView(onConnected: (info: WalletInfo) => Promise<void>) {
       "form",
       { className: "card", onsubmit: submit },
       h("div", { className: "mark" }, logo()),
-      h("h1", {}, "NWC Check"),
+      h("h1", {}, "NWC Lab"),
       h("p", { className: "hint" }, "Paste a wallet connection to start testing."),
       uri,
       error,

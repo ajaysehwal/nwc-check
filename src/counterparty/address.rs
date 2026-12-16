@@ -48,7 +48,7 @@ impl LightningAddress {
 			url.set_scheme("http").map_err(|_| invalid())?;
 		}
 		// The service chooses the callback and verify URLs, so a public one can't send
-		// nwc-check to plain HTTP, by link or by redirect.
+		// nwc-lab to plain HTTP, by link or by redirect.
 		let https_only = url.scheme() == "https";
 		Ok(Self {
 			http: Client::builder().timeout(timeout).https_only(https_only).build()?,

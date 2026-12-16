@@ -52,7 +52,7 @@ jobs:
         working-directory: desktop
       - uses: actions/upload-artifact@v4
         with:
-          name: nwc-check-${{ matrix.name }}
+          name: nwc-lab-${{ matrix.name }}
           path: |
             desktop/src-tauri/target/**/bundle/dmg/*.dmg
             desktop/src-tauri/target/**/bundle/nsis/*.exe
@@ -87,4 +87,4 @@ jobs:
           test -s notes.md
           gh release create "$GITHUB_REF_NAME" release/* SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "NWC Check $version" --notes-file notes.md
+            --title "NWC Lab $version" --notes-file notes.md

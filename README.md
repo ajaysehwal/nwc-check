@@ -2,18 +2,18 @@
   <img src="desktop/public/icon.svg" alt="" width="128">
 </p>
 
-<h1 align="center">nwc-check</h1>
+<h1 align="center">NWC Lab</h1>
 
 <p align="center">
-  Spec and safety checks for <a href="https://github.com/nostr-protocol/nips/blob/master/47.md">Nostr Wallet Connect</a> wallet services.<br>
+  Test lab for <a href="https://github.com/nostr-protocol/nips/blob/master/47.md">Nostr Wallet Connect</a> wallet services: spec checks, safety tests and load tests.<br>
   Use the desktop app or the command line.
 </p>
 
-`nwc-check` talks to your wallet service the way an app would, including with malformed and adversarial requests, and tells you what breaks. It has already [found bugs](docs/findings.md) in ZEUS, Primal, Alby Hub and the Alby JS SDK.
+`nwc-lab` talks to your wallet service the way an app would, including with malformed and adversarial requests, and tells you what breaks. It has already [found bugs](docs/findings.md) in ZEUS, Primal, Alby Hub and the Alby JS SDK.
 
 ## Desktop app
 
-1. Download the installer for your system from [Releases](https://github.com/ajaysehwal/nwc-check/releases): `.dmg` (macOS), `.exe` (Windows), `.deb` or `.AppImage` (Linux).
+1. Download the installer for your system from [Releases](https://github.com/ajaysehwal/nwc-lab/releases): `.dmg` (macOS), `.exe` (Windows), `.deb` or `.AppImage` (Linux).
 2. Open it and paste your wallet's connection string.
 3. Run the checks, or send single requests.
 
@@ -26,23 +26,23 @@ More in [docs/desktop.md](docs/desktop.md).
 Install (needs [Rust](https://rustup.rs)):
 
 ```sh
-cargo install --git https://github.com/ajaysehwal/nwc-check --tag v0.2.0 nwc-check
+cargo install --git https://github.com/ajaysehwal/nwc-lab nwc-lab
 ```
 
 Run the checks. Passing the connection string through `NWC_URI` keeps its secret out of your shell history if you load it from a file or password manager:
 
 ```sh
 export NWC_URI="nostr+walletconnect://..."
-nwc-check run
+nwc-lab run
 ```
 
 | Command | What it does |
 |---|---|
-| `nwc-check run` | Run the checks |
-| `nwc-check run --only DISC,ENC` | Run only some of them |
-| `nwc-check run --format html` | Also write a report to share |
-| `nwc-check request get_info` | Send one request and see the reply |
-| `nwc-check list` | List all checks |
+| `nwc-lab run` | Run the checks |
+| `nwc-lab run --only DISC,ENC` | Run only some of them |
+| `nwc-lab run --format html` | Also write a report to share |
+| `nwc-lab request get_info` | Send one request and see the reply |
+| `nwc-lab list` | List all checks |
 
 All options, settings files, payment checks and CI output are in [docs/cli.md](docs/cli.md).
 

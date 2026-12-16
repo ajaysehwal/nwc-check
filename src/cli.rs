@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 #[derive(Parser)]
 #[command(
-	name = "nwc-check",
+	name = "nwc-lab",
 	version,
 	about = "Conformance and safety checks for NWC wallet services"
 )]
@@ -18,7 +18,7 @@ pub struct Cli {
 pub enum Command {
 	/// Run the checks against a wallet service
 	Run(Box<RunArgs>),
-	/// Write a nwc-check.toml with every setting, so runs only need the connection string
+	/// Write a nwc-lab.toml with every setting, so runs only need the connection string
 	Init(InitArgs),
 	/// Send one NIP-47 request and print the reply
 	Request(Box<RequestArgs>),
@@ -87,8 +87,8 @@ pub struct RunArgs {
 	#[arg(long, env = "NWC_READONLY_URI", hide_env_values = true, value_name = "URI")]
 	pub readonly_uri: Option<String>,
 
-	/// Settings file. Defaults to ./nwc-check.toml when it exists
-	#[arg(long, env = "NWC_CHECK_CONFIG", value_name = "PATH")]
+	/// Settings file. Defaults to ./nwc-lab.toml when it exists
+	#[arg(long, env = "NWC_LAB_CONFIG", value_name = "PATH")]
 	pub config: Option<PathBuf>,
 
 	/// Seconds to wait for each reply (default 10)
@@ -119,7 +119,7 @@ pub struct RunArgs {
 	#[arg(long)]
 	pub with_flood: bool,
 
-	/// File to write the report to (default nwc-check-report.html for html, stdout otherwise)
+	/// File to write the report to (default nwc-lab-report.html for html, stdout otherwise)
 	#[arg(long, short, value_name = "PATH")]
 	pub output: Option<PathBuf>,
 
@@ -181,7 +181,7 @@ pub struct InitArgs {
 	pub polar: Option<String>,
 
 	/// Where to write the settings
-	#[arg(long, default_value = "nwc-check.toml", value_name = "PATH")]
+	#[arg(long, default_value = "nwc-lab.toml", value_name = "PATH")]
 	pub path: PathBuf,
 
 	/// Overwrite an existing file

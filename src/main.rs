@@ -12,11 +12,11 @@ use std::time::Instant;
 use anyhow::{Context as _, Result, bail};
 use clap::Parser;
 use nostr::nips::nip47::NostrWalletConnectUri;
-use nwc_check::check::{Outcome, Summary};
-use nwc_check::checks::{self, Context, Payments, Selection};
-use nwc_check::counterparty::LightningAddress;
-use nwc_check::report::Report;
-use nwc_check::wallet::{Wallet, WalletError};
+use nwc_lab::check::{Outcome, Summary};
+use nwc_lab::checks::{self, Context, Payments, Selection};
+use nwc_lab::counterparty::LightningAddress;
+use nwc_lab::report::Report;
+use nwc_lab::wallet::{Wallet, WalletError};
 
 use crate::cli::{Cli, Command, Format, InitArgs, RunArgs};
 use crate::config::{Config, CounterpartySettings, Settings};
@@ -238,13 +238,13 @@ fn init(args: InitArgs) -> Result<ExitCode> {
 		out.push_str(&format!(" with Polar node {name} as the counterparty"));
 	}
 	out.push_str(
-		".\nSet allow = true under [spending] to run payment checks, then:\n\n  nwc-check run \"nostr+walletconnect://...\"\n",
+		".\nSet allow = true under [spending] to run payment checks, then:\n\n  nwc-lab run \"nostr+walletconnect://...\"\n",
 	);
 	ui::write_stdout(&out);
 	Ok(ExitCode::SUCCESS)
 }
 
-const DEFAULT_HTML: &str = "nwc-check-report.html";
+const DEFAULT_HTML: &str = "nwc-lab-report.html";
 
 fn write_report(path: Option<&Path>, contents: &str) -> Result<()> {
 	match path {

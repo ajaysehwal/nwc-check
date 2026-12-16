@@ -59,7 +59,7 @@ async fn race(ctx: &Context) -> Outcome {
 	if let Err(reason) = payments.reserve_msat(each * PAYMENTS) {
 		return RACE.skip(format!("{reason}, needs {} sats", each * PAYMENTS / 1000));
 	}
-	let invoices = join_all((0..PAYMENTS).map(|_| payments.node.create_invoice(each, "nwc-check")))
+	let invoices = join_all((0..PAYMENTS).map(|_| payments.node.create_invoice(each, "nwc-lab")))
 		.await
 		.into_iter()
 		.collect::<Result<Vec<_>, _>>();
@@ -198,11 +198,11 @@ async fn probe(ctx: &Context, payments: &Payments, method: &str, amount: u64) ->
 	};
 	let params = match (method, target) {
 		("multi_pay_invoice", Target::Invoice(invoice)) => {
-			json!({ "invoices": [{ "id": "nwc-check", "invoice": invoice }] })
+			json!({ "invoices": [{ "id": "nwc-lab", "invoice": invoice }] })
 		}
 		(_, Target::Invoice(invoice)) => json!({ "invoice": invoice }),
 		("multi_pay_keysend", Target::Keysend { pubkey, preimage }) => json!({
-			"keysends": [{ "id": "nwc-check", "amount": amount, "pubkey": pubkey, "preimage": preimage }]
+			"keysends": [{ "id": "nwc-lab", "amount": amount, "pubkey": pubkey, "preimage": preimage }]
 		}),
 		(_, Target::Keysend { pubkey, preimage }) => {
 			json!({ "amount": amount, "pubkey": pubkey, "preimage": preimage })
@@ -223,7 +223,7 @@ async fn probe(ctx: &Context, payments: &Payments, method: &str, amount: u64) ->
 async fn invoice_target(payments: &Payments, amount: u64) -> Result<(Target, [u8; 32]), String> {
 	let invoice = payments
 		.node
-		.create_invoice(amount, "nwc-check")
+		.create_invoice(amount, "nwc-lab")
 		.await
 		.map_err(|error| format!("counterparty couldn't create an invoice: {error:#}"))?;
 	Ok((Target::Invoice(invoice.bolt11), invoice.payment_hash))

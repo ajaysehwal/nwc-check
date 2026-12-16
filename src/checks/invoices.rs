@@ -12,7 +12,7 @@ use crate::evidence::track;
 use crate::wallet::Request;
 
 const AMOUNT_MSAT: u64 = 21_000;
-const DESCRIPTION: &str = "nwc-check";
+const DESCRIPTION: &str = "nwc-lab";
 // Not a common default such as an hour, so a wallet that ignores expiry is caught.
 const EXPIRY_SECS: u64 = 5000;
 
@@ -73,7 +73,7 @@ pub async fn run(ctx: &Context) -> Vec<Outcome> {
 		return outcomes;
 	}
 
-	let hash = sha256(b"nwc-check description");
+	let hash = sha256(b"nwc-lab description");
 	let invoice = |checks: &[&Check], params: Value| {
 		let wanted = ctx.wants(checks);
 		async move {

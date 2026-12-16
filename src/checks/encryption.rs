@@ -38,7 +38,7 @@ const UNTAGGED: Check = Check::new(
 
 pub const CHECKS: &[&Check] = &[&NIP44_REPLY, &NIP04_REPLY, &UNSUPPORTED, &UNTAGGED];
 
-const UNSUPPORTED_SCHEME: &str = "nwc_check_unsupported";
+const UNSUPPORTED_SCHEME: &str = "nwc_lab_unsupported";
 
 pub async fn run(ctx: &Context) -> Vec<Outcome> {
 	let get_info = |encryption| Request::new("get_info", encryption);
