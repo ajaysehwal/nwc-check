@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Payment checks can pay a Lightning address instead of using an LND node:
+  `--counterparty-address name@domain`, or in the desktop app.
+- Desktop app: a simpler Checks screen, with results grouped in collapsible sections.
 - Desktop app: sending a payment from Requests needs no tick or sats limit on test networks, and
   one tick on mainnet.
 

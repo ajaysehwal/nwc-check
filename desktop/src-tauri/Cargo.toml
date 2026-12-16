@@ -24,6 +24,7 @@ tauri = { version = "2", features = [] }
 tokio = { version = "1", features = ["sync"] }
 
 [dev-dependencies]
+reqwest = { version = "0.12", features = ["json"] }
 anyhow = "1"
 bitcoin = "0.32"
 bitcoin_hashes = "1"

@@ -61,11 +61,17 @@ pub struct RunInput {
 	pub payments: Option<PaymentsInput>,
 }
 
+/// Who the wallet pays during payment checks.
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum CounterpartyInput {
+	Lnd { url: String, macaroon: PathBuf, cert: Option<PathBuf> },
+	Address { address: String },
+}
+
 #[derive(Deserialize)]
 pub struct PaymentsInput {
-	pub lnd_url: String,
-	pub lnd_macaroon: PathBuf,
-	pub lnd_cert: Option<PathBuf>,
+	pub counterparty: CounterpartyInput,
 	pub amount_sats: u64,
 	pub max_sats: u64,
 	pub budget_sats: Option<u64>,
@@ -234,19 +240,7 @@ impl Session {
 		let selection = Selection::new(&input.only, &[])?;
 		let started = Instant::now();
 		let payments = match &input.payments {
-			Some(lnd) => Some(
-				Payments::from_lnd(
-					&lnd.lnd_url,
-					&lnd.lnd_macaroon,
-					lnd.lnd_cert.as_deref(),
-					lnd.amount_sats,
-					lnd.max_sats,
-				)
-				.await
-				.map_err(|error| format!("{error:#}"))?
-				.with_wallet_budget(lnd.budget_sats.map(|sats| sats.saturating_mul(1000)))
-				.with_mainnet(lnd.allow_mainnet),
-			),
+			Some(chosen) => Some(payments(chosen).await?),
 			None => None,
 		};
 
@@ -329,4 +323,20 @@ impl Session {
 	pub fn report(&self) -> Option<String> {
 		self.report.lock().unwrap_or_else(|e| e.into_inner()).clone()
 	}
+}
+
+async fn payments(input: &PaymentsInput) -> Result<Payments, String> {
+	let (amount, max) = (input.amount_sats, input.max_sats);
+	let payments = match &input.counterparty {
+		CounterpartyInput::Lnd { url, macaroon, cert } => {
+			Payments::from_lnd(url, macaroon, cert.as_deref(), amount, max).await
+		}
+		CounterpartyInput::Address { address } => {
+			Payments::from_address(address, amount, max).await
+		}
+	};
+	Ok(payments
+		.map_err(|error| format!("{error:#}"))?
+		.with_wallet_budget(input.budget_sats.map(|sats| sats.saturating_mul(1000)))
+		.with_mainnet(input.allow_mainnet))
 }

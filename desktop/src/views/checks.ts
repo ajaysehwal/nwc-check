@@ -17,7 +17,7 @@ export function checksView(
 
   const run = h("button", { type: "button", className: "primary" });
   const save = h("button", { type: "button", disabled: true }, "Save report");
-  const status = h("p", { className: "hint", role: "status" }, "Nothing is paid unless you turn on payment checks.");
+  const status = h("p", { className: "hint", role: "status" });
   const bar = h("progress", { value: 0, max: 1, hidden: true });
   const tiles = (["pass", "fail", "warn", "skip"] as Status[]).map((key) => {
     const value = h("strong", { className: key }, "0");
@@ -26,7 +26,10 @@ export function checksView(
   const summary = h("div", { className: "tiles", hidden: true }, ...tiles.map((t) => t.tile));
 
   const selected = () => [...boxes].filter(([, box]) => box.checked).map(([id]) => id);
+  // Keeps each section's checkbox in step with its rows.
+  const sections: (() => void)[] = [];
   const count = () => {
+    sections.forEach((sync) => sync());
     const n = selected().length;
     run.textContent = n === total ? `Run all ${n} checks` : `Run ${n} checks`;
     run.disabled = n === 0;
@@ -62,9 +65,27 @@ export function checksView(
 
   const groups = catalog.map(({ section, checks }) => {
     const ids = checks.map((check) => check.id);
-    const all = h("button", { type: "button", className: "link" }, "Select / clear");
-    all.addEventListener("click", () => select(ids, !ids.every((id) => boxes.get(id)!.checked)));
-    return h("div", { className: "card group" }, h("h3", {}, section, all), h("ul", {}, ...checks.map(row)));
+    const all = h("input", { type: "checkbox", ariaLabel: `Run ${section} checks` });
+    all.addEventListener("change", () => select(ids, all.checked));
+    const tally = h("span", { className: "hint" });
+    const group = h(
+      "details",
+      { className: "card group" },
+      h("summary", {}, all, h("strong", {}, section), tally),
+      h("ul", {}, ...checks.map(row)),
+    );
+    sections.push(() => {
+      const chosen = ids.filter((id) => boxes.get(id)!.checked).length;
+      all.checked = chosen === ids.length;
+      all.indeterminate = chosen > 0 && chosen < ids.length;
+      const seen = ids.map((id) => rows.get(id)!.dataset.status);
+      const of = (status: Status) => seen.filter((s) => s === status).length;
+      const results = (["fail", "warn", "pass", "skip"] as Status[])
+        .filter((status) => of(status))
+        .map((status) => h("span", { className: status }, `${of(status)} ${LABEL[status].toLowerCase()}`));
+      tally.replaceChildren(...(results.length ? results : [`${ids.length} checks`]));
+    });
+    return group;
   });
 
   const problems = toggle("Show problems only");
@@ -73,32 +94,77 @@ export function checksView(
     rows.forEach((element) => {
       element.hidden = only && !element.matches("[data-status=fail], [data-status=warn]");
     });
-    groups.forEach((group) => (group.hidden = only && !group.querySelector("li:not([hidden])")));
+    groups.forEach((group) => {
+      group.hidden = only && !group.querySelector("li:not([hidden])");
+      if (only) group.open = true;
+    });
   });
 
-  const pay = toggle("Run payment checks", "moves test funds through an LND node you control");
+  // Payment checks: who the wallet pays.
+  const mainnet = realFunds(network);
+  mainnet.box.append(
+    h("p", { className: "hint" }, "Safety checks try to make the wallet pay twice or over budget. A wallet with that bug can lose more than the limit."),
+  );
+  const address = h("input", { placeholder: "name@example.com", spellcheck: false, autocapitalize: "off" });
   const url = h("input", { placeholder: "https://127.0.0.1:8080", spellcheck: false });
   const macaroon = h("input", { placeholder: "/path/to/admin.macaroon", spellcheck: false });
   const cert = h("input", { placeholder: "/path/to/tls.cert", spellcheck: false });
   const amount = h("input", { type: "number", min: "1", value: "10" });
   const max = h("input", { type: "number", min: "1", value: "100" });
   const budget = h("input", { type: "number", min: "0", placeholder: "Optional" });
-  const mainnet = realFunds(network);
-  mainnet.box.append(
-    h("p", { className: "hint" }, "Safety checks try to make the wallet pay twice or over budget. A wallet with that bug can lose more than the limit."),
+
+  type Mode = "off" | "address" | "lnd";
+  let mode: Mode = "off";
+  const byAddress = h(
+    "div",
+    {},
+    field("Lightning address", address, "The wallet pays it, and the sats stay there. Use one you own. Checks where the wallet receives are skipped."),
   );
-  const lnd = h(
+  const byNode = h(
     "div",
     { className: "grid" },
     field("LND REST URL", url),
     field("Macaroon file", macaroon),
     field("TLS certificate", cert),
+  );
+  const limits = h(
+    "div",
+    { className: "grid" },
     field("Sats per payment", amount),
     field("Sats limit per run", max),
     field("Connection budget (sats)", budget, "For wallets without get_budget."),
   );
-  const payments = h("div", { hidden: true }, lnd, mainnet.box);
-  pay.input.addEventListener("change", () => (payments.hidden = !pay.input.checked));
+  const payments = h("div", {}, byAddress, byNode, limits, mainnet.box);
+  const about = h("p", { className: "hint" });
+  const show = (chosen: Mode) => {
+    mode = chosen;
+    mainnet.input.checked = false;
+    byAddress.hidden = chosen !== "address";
+    byNode.hidden = chosen !== "lnd";
+    payments.hidden = chosen === "off";
+    about.textContent = {
+      off: "No payments are made. Checks that need one are skipped.",
+      address: "The quickest way to test paying: no second node needed.",
+      lnd: "Tests paying and receiving, through a node you control.",
+    }[chosen];
+  };
+  const modes = (
+    [
+      ["off", "Off"],
+      ["address", "Lightning address"],
+      ["lnd", "LND node"],
+    ] as [Mode, string][]
+  ).map(([value, label]) => {
+    const input = h("input", { type: "radio", name: "counterparty", value, checked: value === mode });
+    input.addEventListener("change", () => show(value));
+    return h("label", {}, input, h("span", {}, label));
+  });
+  show(mode);
+
+  const counterparty = (): NonNullable<RunInput["payments"]>["counterparty"] =>
+    mode === "address"
+      ? { kind: "address", address: address.value.trim() }
+      : { kind: "lnd", url: url.value.trim(), macaroon: macaroon.value.trim(), cert: cert.value.trim() || null };
 
   const readonly = secretInput("Connection without pay_invoice");
   const added = h("span", { className: "hint" }, "Same wallet, no payment permission. Used by SAFE-05.");
@@ -137,6 +203,8 @@ export function checksView(
         ),
       ),
     );
+    if (outcome.status === "fail" || outcome.status === "warn") element.closest("details.group")!.setAttribute("open", "");
+    sections.forEach((sync) => sync());
     counts[outcome.status] += 1;
     tiles.forEach((t) => (t.value.textContent = String(counts[t.key])));
     bar.value = ++done;
@@ -147,27 +215,33 @@ export function checksView(
   void api.onProgress((progress) => progress.outcomes.forEach(record));
 
   run.addEventListener("click", async () => {
+    if (mode === "address" && !address.value.trim()) {
+      status.textContent = "Enter the Lightning address to pay, or turn payment checks off.";
+      address.focus();
+      return;
+    }
     const input: RunInput = {
       only: selected(),
       strict: strict.input.checked,
       flood: flood.input.checked,
-      payments: pay.input.checked
-        ? {
-            lnd_url: url.value.trim(),
-            lnd_macaroon: macaroon.value.trim(),
-            lnd_cert: cert.value.trim() || null,
-            amount_sats: Number(amount.value) || 0,
-            max_sats: Number(max.value) || 0,
-            budget_sats: budget.value ? Number(budget.value) : null,
-            allow_mainnet: mainnet.input.checked,
-          }
-        : null,
+      payments:
+        mode === "off"
+          ? null
+          : {
+              counterparty: counterparty(),
+              amount_sats: Number(amount.value) || 0,
+              max_sats: Number(max.value) || 0,
+              budget_sats: budget.value ? Number(budget.value) : null,
+              allow_mainnet: mainnet.input.checked,
+            },
     };
     rows.forEach((element) => {
       delete element.dataset.status;
       element.querySelector<HTMLElement>(".pill")!.hidden = true;
     });
     done = 0;
+    count();
+    groups.forEach((group) => (group.open = false));
     Object.assign(counts, { pass: 0, fail: 0, warn: 0, skip: 0 });
     tiles.forEach((t) => (t.value.textContent = "0"));
     bar.max = input.only.length;
@@ -206,7 +280,24 @@ export function checksView(
 
   return page(
     "Checks",
-    "Spec and safety tests. Open a row to see why it matters and what happened.",
+    "Spec and safety tests. Open a section to see each check and what happened.",
+    h(
+      "div",
+      { className: "card" },
+      h("h3", {}, "Payment checks"),
+      h("div", { className: "segmented", role: "radiogroup", ariaLabel: "Payment checks" }, ...modes),
+      about,
+      payments,
+      h(
+        "details",
+        {},
+        h("summary", {}, "More options"),
+        field("Read-only connection", h("div", { className: "actions" }, readonly, add)),
+        added,
+        flood.row,
+        strict.row,
+      ),
+    ),
     h(
       "div",
       { className: "card toolbar" },
@@ -220,17 +311,6 @@ export function checksView(
       ),
       bar,
       status,
-    ),
-    h(
-      "details",
-      { className: "card" },
-      h("summary", {}, "Options: payment checks, read-only connection, load test, report"),
-      pay.row,
-      payments,
-      field("Read-only connection", h("div", { className: "actions" }, readonly, add)),
-      added,
-      flood.row,
-      strict.row,
     ),
     summary,
     problems.row,

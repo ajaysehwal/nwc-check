@@ -20,13 +20,13 @@ use futures::stream::FuturesUnordered;
 use nostr_sdk::prelude::Event;
 
 use crate::check::{Check, Outcome};
-use crate::counterparty::{Counterparty, Lnd};
+use crate::counterparty::{Counterparty, LightningAddress, Lnd};
 use crate::evidence::{Evidence, Exchange, track};
 use crate::wallet::{Encryption, Reply, Request, Scheme, Wallet, WalletError};
 
 pub const UNKNOWN_METHOD: &str = "nwc_check_unknown_method";
 pub const NOT_SELECTED: &str = "not selected";
-pub const NO_COUNTERPARTY: &str = "no counterparty node (see --lnd-url)";
+pub const NO_COUNTERPARTY: &str = "no counterparty (see --lnd-url or --counterparty-address)";
 
 pub struct Payments {
 	pub node: Box<dyn Counterparty>,
@@ -65,6 +65,20 @@ impl Payments {
 		let node = Lnd::new(url, macaroon, tls_cert, Duration::from_secs(60))?;
 		node.check_access().await.context("the counterparty LND node can't be used")?;
 		let info = node.info().await.context("failed to query the counterparty LND node")?;
+		Ok(Self::new(Box::new(node), info.network, amount_sats * 1000, max_sats * 1000))
+	}
+
+	/// Payments to a Lightning address, which the wallet can pay but which can't pay the wallet.
+	pub async fn from_address(
+		address: &str,
+		amount_sats: u64,
+		max_sats: u64,
+	) -> anyhow::Result<Self> {
+		let node = LightningAddress::new(address, Duration::from_secs(60))?;
+		let info = node
+			.info()
+			.await
+			.with_context(|| format!("failed to get an invoice from {}", node.address()))?;
 		Ok(Self::new(Box::new(node), info.network, amount_sats * 1000, max_sats * 1000))
 	}
 

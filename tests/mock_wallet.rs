@@ -5,8 +5,10 @@ use std::time::Duration;
 use nostr_sdk::prelude::{LocalRelayBuilder, RateLimit};
 use nwc_check::check::{Outcome, Status};
 use nwc_check::checks::{self, Context, Payments, Selection};
+use nwc_check::counterparty::{Counterparty, LightningAddress};
 use nwc_check::wallet::Wallet;
 
+use crate::support::lnurl::AddressServer;
 use crate::support::{Bugs, MockCounterparty, MockNetwork, MockWallet};
 
 const PAYMENT_CHECKS: [&str; 14] = [
@@ -28,6 +30,8 @@ struct Run {
 	flood: bool,
 	/// Keep the relay's default limit of 60 events a minute, even for a flood.
 	strict_relay: bool,
+	/// Pay a Lightning address instead, with or without LUD-21 verify.
+	address: Option<bool>,
 }
 
 impl Default for Run {
@@ -43,6 +47,7 @@ impl Default for Run {
 			allow_mainnet: false,
 			flood: false,
 			strict_relay: false,
+			address: None,
 		}
 	}
 }
@@ -70,7 +75,15 @@ impl Run {
 		if self.flood {
 			ctx = ctx.with_flood();
 		}
-		if self.counterparty {
+		if let Some(verify) = self.address {
+			let payee = Box::new(MockCounterparty { network: network.clone(), broke: false });
+			let address = AddressServer::start(payee, "alice", 0, verify).await.unwrap();
+			let node = LightningAddress::new(&address, Duration::from_secs(3)).unwrap();
+			let info = node.info().await.unwrap();
+			let payments =
+				Payments::new(Box::new(node), info.network, 10_000, self.max_sats * 1000);
+			ctx = ctx.with_payments(payments.with_wallet_budget(budget_msat));
+		} else if self.counterparty {
 			let node = Box::new(MockCounterparty {
 				network: network.clone(),
 				broke: self.broke_counterparty,
@@ -302,4 +315,39 @@ async fn mainnet_opt_in_runs_payment_checks_within_the_limit() {
 	let (outcomes, network) = run.checks().await;
 	assert_eq!(status(&outcomes, "PAY-02"), Status::Pass);
 	assert_eq!(network.moved_msat(), 10_000);
+}
+
+const RECEIVE_CHECKS: [&str; 3] = ["PAY-01", "CORE-04", "CORE-08"];
+
+#[tokio::test]
+async fn lightning_address_runs_the_send_side() {
+	let (outcomes, network) = Run { address: Some(true), ..Run::default() }.checks().await;
+	let problems: Vec<&Outcome> = outcomes.iter().filter(|outcome| outcome.is_problem()).collect();
+	assert!(problems.is_empty(), "{problems:#?}");
+	for id in ["PAY-02", "PAY-03", "CORE-07", "CORE-09", "SAFE-02", "SAFE-03", "SAFE-05", "SAFE-08"]
+	{
+		assert_eq!(status(&outcomes, id), Status::Pass, "{id}");
+	}
+	for id in RECEIVE_CHECKS.iter().chain(&["SAFE-04"]) {
+		assert_eq!(status(&outcomes, id), Status::Skip, "{id}");
+	}
+	assert!(network.moved_msat() > 0);
+}
+
+#[tokio::test]
+async fn lightning_address_catches_a_bad_preimage() {
+	let bugs = Bugs { wrong_preimage: true, ..Bugs::default() };
+	let (outcomes, _) = Run { bugs, address: Some(true), ..Run::default() }.checks().await;
+	assert_eq!(status(&outcomes, "PAY-03"), Status::Fail);
+}
+
+#[tokio::test]
+async fn lightning_address_without_verify_relies_on_the_preimage() {
+	let (outcomes, _) = Run { address: Some(false), ..Run::default() }.checks().await;
+	let problems: Vec<&Outcome> = outcomes.iter().filter(|outcome| outcome.is_problem()).collect();
+	assert!(problems.is_empty(), "{problems:#?}");
+	let sent = outcomes.iter().find(|outcome| outcome.id == "PAY-02").unwrap();
+	assert_eq!(sent.status, Status::Skip);
+	assert!(sent.detail.contains("LUD-21"), "{}", sent.detail);
+	assert_eq!(status(&outcomes, "PAY-03"), Status::Pass);
 }
